@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d4b3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Essen">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Hausch · Essen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, modern, warm – eine App, die man gern aufmacht, kein Diät-Tool
+   IDEA: die Kühlschrank-Karte als Wohn-App: „Heute bei Hauschs“ groß, die Woche als Kartenreihe
+   PICTURE: die Heute-Karte – tiefes Waldgrün, Gericht groß in Weiß, darunter die Woche
+   COLOUR and TYPE: Salbei-Weiß, Waldgrün dominant, Koralle als Akzent; Plus Jakarta Sans
+   LAYOUT: eine Spalte, schwebende Tab-Leiste unten am Handy, oben ab 900px */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f5f1,#0e1210);--card:light-dark(#ffffff,#18201b);--soft:light-dark(#eceff0,#212a24);--line:light-dark(#e2e6e0,#2a332d);
+--ink:light-dark(#17211c,#edf2ee);--mute:light-dark(#66706a,#97a29b);
+--forest:light-dark(#1d4b3a,#1f5a44);--forestink:#f4fbf7;
+--red:light-dark(#e85a3c,#ff7b5e);--redsoft:light-dark(#fde9e3,#3a201a);
+--green:light-dark(#1f7a55,#62cf9c);--greensoft:light-dark(#e2f2ea,#15291f);
+--amber:light-dark(#b97a12,#f1b54d);
+--shadow:0 1px 2px rgb(20 30 25/.05),0 10px 30px rgb(20 30 25/.07)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--shadow:none}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:110px;-webkit-font-smoothing:antialiased}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(28px,6vw,40px);font-weight:800;letter-spacing:-.025em}
+h2{font-size:20px;font-weight:800;margin:30px 0 12px}
+h3{font-size:17px;font-weight:700}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 16px;padding:22px max(4vw,18px) 8px;max-width:1100px;margin:auto}
+header .eyebrow{display:block;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:4px}
+main{max-width:1100px;margin:auto;padding:0 max(4vw,18px)}
+nav.tabs{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);z-index:5;padding:4px;max-width:560px;margin:0 auto}
+nav.tabs button{border:0;background:none;color:var(--mute);font:600 12px "Plus Jakarta Sans",sans-serif;padding:8px 2px;min-height:56px;cursor:pointer;border-radius:18px}
+nav.tabs button[aria-current=page]{color:var(--forestink);background:var(--forest)}
+nav.tabs svg{display:block;margin:0 auto 3px;width:22px;height:22px}
+button,.btn{font:600 15px "Plus Jakarta Sans",sans-serif;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 16px;min-height:44px;cursor:pointer}
+button.pri{background:var(--forest);border-color:var(--forest);color:var(--forestink)}
+button.acc{background:var(--red);border-color:var(--red);color:#fff}
+button.ghost{background:transparent}
+button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-within{outline:3px solid var(--amber);outline-offset:2px}
+input,select,textarea{font:16px "Plus Jakarta Sans",sans-serif;width:100%;padding:11px 13px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+textarea{min-height:80px;resize:vertical}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hero{background:var(--forest);color:var(--forestink);border-radius:26px;padding:22px;margin-top:10px;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgb(255 255 255/.14),transparent 70%)}
+.hero .k{font-size:14px;font-weight:600;opacity:.8}
+.hero .n{font-size:clamp(26px,6vw,36px);font-weight:800;line-height:1.1;margin:6px 0 12px;letter-spacing:-.02em}
+.hero .chip{background:rgb(255 255 255/.14);color:var(--forestink);border-color:transparent}
+.hero button{background:rgb(255 255 255/.14);border-color:transparent;color:var(--forestink)}
+.hero button.acc{background:var(--red)}
+.week{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.day{background:var(--card);border-radius:20px;padding:14px;min-height:122px;display:flex;flex-direction:column;gap:6px;border:2px solid transparent;cursor:pointer;text-align:left;box-shadow:var(--shadow)}
+.day.today{border-color:var(--red)}
+.day .d{font-size:13px;font-weight:600;color:var(--mute)}
+.day .m{font-size:16px;font-weight:700;line-height:1.25}
+.day .m.empty{color:var(--mute);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--soft);border:1px solid transparent;white-space:nowrap}
+.chip.g{background:var(--greensoft);color:var(--green)}
+.chip.r{background:var(--redsoft);color:var(--red)}
+.chip.v{background:var(--ink);color:var(--bg)}
+.bal{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.meter{background:var(--card);border-radius:20px;padding:16px;box-shadow:var(--shadow)}
+.meter b{font-size:26px;font-weight:800;letter-spacing:-.02em}.meter .bar{height:8px;border-radius:9px;background:var(--soft);margin-top:10px;overflow:hidden}
+.meter .bar i{display:block;height:100%;background:var(--green);border-radius:9px}
+.meter.warn .bar i{background:var(--amber)}
+.meter small{display:block;color:var(--mute);font-size:13px;margin-top:8px;line-height:1.4}
+.list{display:flex;flex-direction:column;gap:10px}
+.item{background:var(--card);border-radius:20px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;box-shadow:var(--shadow)}
+.item .grow{flex:1}
+.item .t{font-weight:700}
+.item.vor{border:1.5px dashed var(--green);box-shadow:none;background:color-mix(in srgb,var(--greensoft) 40%,var(--card))}
+.mute{color:var(--mute);font-size:14px}
+.note{background:var(--greensoft);border-radius:18px;padding:14px 16px;font-size:15px}
+.note.r{background:var(--redsoft)}
+.seg{display:inline-flex;background:var(--soft);border-radius:14px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;min-height:38px;padding:6px 14px;border-radius:11px}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:var(--shadow)}
+.rate{display:flex;gap:4px}
+.rate button{min-height:40px;padding:6px 12px;font-size:14px}
+.rate button[aria-pressed=true]{background:var(--forest);color:var(--forestink);border-color:var(--forest)}
+dialog{border:0;border-radius:24px;padding:0;width:min(580px,94vw);max-height:90vh;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.3)}
+dialog::backdrop{background:rgb(10 15 12/.55);backdrop-filter:blur(2px)}
+dialog form{padding:20px}
+dialog .act{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:18px;position:sticky;bottom:0;background:var(--bg);padding:10px 0 2px}
+.tagpick{display:flex;flex-wrap:wrap;gap:6px}
+.tagpick label{margin:0;font-weight:600;font-size:14px;display:flex;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);padding:8px 12px;border-radius:99px;cursor:pointer}
+.tagpick input{width:auto;accent-color:var(--forest)}
+.status{font-size:13px;color:var(--mute)}
+.status.err{color:var(--red)}
+.src a{color:var(--green)}
+.check{width:24px;height:24px;flex:none;accent-color:var(--forest)}
+.done .t{text-decoration:line-through;color:var(--mute)}
+.sugg{border-left:4px solid var(--green)}
+@media(min-width:900px){body{padding-bottom:0}nav.tabs{position:sticky;top:10px;bottom:auto;left:auto;right:auto;max-width:1100px;margin:0 auto 6px;grid-template-columns:repeat(5,auto);justify-content:start;gap:4px}nav.tabs button{display:flex;gap:8px;align-items:center;font-size:15px;padding:8px 16px}nav.tabs svg{margin:0}}
+@media(prefers-reduced-motion:no-preference){.day,.item,button{transition:transform .15s,background .15s}.day:active,button:active{transform:scale(.97)}}
+header{padding-top:calc(22px + env(safe-area-inset-top))}
+#auth{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:calc(30px + env(safe-area-inset-top)) 18px 40px;display:flex;justify-content:center;align-items:flex-start}
+#auth[hidden]{display:none}
+.authcard{width:min(420px,100%);margin-top:4vh}
+.authcard h1{margin-top:14px}
+.authlogo{width:72px;height:72px;border-radius:20px;background:url(icon-192.png) center/cover;box-shadow:var(--shadow)}
+body.locked{overflow:hidden}
+</style>
+</head>
+<body>
+<header>
+  <div><span class="eyebrow">Familie Hausch</span><h1>Was essen wir?</h1></div>
+  <div class="row"><span class="status" id="status">Verbinde …</span><button class="ghost" id="installBtn" hidden>Als App installieren</button></div>
+</header>
+<nav class="tabs" id="tabs">
+  <button data-tab="woche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Woche</button>
+  <button data-tab="gerichte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 13h16a8 8 0 0 1-16 0zM12 13V5M8 7l4-3 4 3"/></svg>Gerichte</button>
+  <button data-tab="einkauf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h2l2 12h12l2-8H7"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/></svg>Einkauf</button>
+  <button data-tab="familie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-3.5 2.7-6 6-6s6 2.5 6 6M14 20c0-2.5 1.3-4.5 3-4.5s4 2 4 4.5"/></svg>Familie</button>
+  <button data-tab="wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7"/></svg>Wissen</button>
+</nav>
+<main id="view"></main>
+
+<div id="auth" hidden></div>
+<dialog id="dlg"><form id="dlgForm" method="dialog"></form></dialog>
+
+<script src="supabase.js"></script>
+<script src="sync.js"></script>
+<script>
+{
+const DAYS=[["mo","Montag"],["di","Dienstag"],["mi","Mittwoch"],["do","Donnerstag"],["fr","Freitag"],["sa","Samstag"],["so","Sonntag"]];
+const PROTEIN={huelsen:"Hülsenfrüchte",fisch:"Fisch",fleisch:"Fleisch rot",gefluegel:"Geflügel",wurst:"Wurst/verarbeitet",ei:"Ei",milch:"Käse/Milch",tofu:"Tofu & Co.",sonst:"Sonstiges"};
+const KATS=["Obst & Gemüse","Brot & Getreide","Milch & Käse","Fleisch & Wurst","Fisch","Hülsenfrüchte & Nüsse","Fertiggerichte","Süßes & Snacks","Softdrinks & Säfte","Alkohol","Getränke sonst","Drogerie & Haushalt","Sonstiges"];
+const euro=n=>(Number(n)||0).toLocaleString("de-DE",{style:"currency",currency:"EUR"});
+const TAGS=["schnell","Klassiker","vegetarisch","Kinderliebling","Vorkochen","Saison","Wochenende"];
+const VERARB={frisch:"selbst gekocht",teils:"teils Fertigprodukte",fertig:"überwiegend Fertigprodukte"};
+const RATE=[[1,"Nein"],[2,"Geht"],[3,"Lecker"]];
+const S={db:null,user:null,sample:null,sampleImg:false,tab:"woche",week:isoWeek(new Date()),personen:[],gerichte:[],einkauf:[],wuensche:[],ausgaben:[],plan:null,angebote:null,vorschlag:null,sugg:null,bon:null,q:"",tagFilter:"",gView:"unsere",loaded:false,readOnly:false};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl=u=>typeof u==="string"&&u.startsWith("https://")?u:"";
+function setStatus(t,err){const s=$("#status");s.textContent=t;s.className="status"+(err?" err":"")}
+
+function isoWeek(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=t.getUTCFullYear();const w=Math.ceil(((t-Date.UTC(y,0,1))/864e5+1)/7);return y+"-W"+String(w).padStart(2,"0")}
+function weekMonday(id){const[y,w]=id.split("-W").map(Number);const j4=new Date(Date.UTC(y,0,4));const n=j4.getUTCDay()||7;const m=new Date(j4);m.setUTCDate(j4.getUTCDate()-n+1+(w-1)*7);return m}
+function shiftWeek(id,k){const m=weekMonday(id);m.setUTCDate(m.getUTCDate()+7*k);return isoWeek(new Date(m.getUTCFullYear(),m.getUTCMonth(),m.getUTCDate()))}
+function dayDate(id,i){const m=weekMonday(id);m.setUTCDate(m.getUTCDate()+i);return m}
+const fmt=d=>d.toLocaleDateString("de-DE",{day:"numeric",month:"numeric",timeZone:"UTC"});
+const age=p=>p.geburtsjahr?new Date().getFullYear()-Number(p.geburtsjahr):null;
+const gById=id=>S.gerichte.find(g=>g.id===id);
+function bedarfAktiv(p){return !!p.bedarf&&(!p.bedarfBis||p.bedarfBis>=new Date().toISOString().slice(0,10))}
+function avgRating(g){const v=Object.values(g.bewertung||{}).filter(Number);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
+
+/* ---------- Render ---------- */
+function render(){
+  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.tab===S.tab?"page":"false"));
+  const v=$("#view");
+  if(!S.db){v.innerHTML=`<div class="note r" style="margin-top:16px">${S.loaded?"Die gemeinsame Datenbank ist in dieser Ansicht nicht erreichbar. Bitte in Claude angemeldet öffnen.":"Lade gemeinsame Daten …"}</div>`;return}
+  const keep={};["wT","wP","wD","ekText","ekMarkt"].forEach(id=>{const el=document.getElementById(id);if(el)keep[id]=el.value});
+  const act=document.activeElement&&document.activeElement.id;
+  v.innerHTML=({woche:viewWoche,gerichte:viewGerichte,einkauf:viewEinkauf,familie:viewFamilie,wissen:viewWissen}[S.tab])();
+  for(const [id,val] of Object.entries(keep)){const el=document.getElementById(id);if(el&&val!==""&&(el.tagName!=="SELECT"||[...el.options].some(o=>o.value===val)))el.value=val}
+  if(act&&keep[act]!==undefined){const el=document.getElementById(act);if(el)el.focus()}
+}
+
+function viewWoche(){
+  const tage=S.plan?.tage||{};const today=isoWeek(new Date())===S.week?((new Date().getDay()+6)%7):-1;
+  const cards=DAYS.map(([k,n],i)=>{const e=tage[k]||{};const g=e.gerichtId&&gById(e.gerichtId);
+    const title=g?g.name:(e.text||"");
+    const chips=g?[g.eiweiss&&`<span class="chip ${g.eiweiss==="huelsen"||g.eiweiss==="fisch"?"g":""}">${esc(PROTEIN[g.eiweiss]||"")}</span>`,g.gemuese&&`<span class="chip g">Gemüse</span>`,(g.tags||[]).includes("schnell")&&`<span class="chip r">schnell</span>`].filter(Boolean).join(""):"";
+    return `<button type="button" class="day${i===today?" today":""}" data-day="${k}"><span class="d">${n} · ${fmt(dayDate(S.week,i))}</span><span class="m${title?"":" empty"}">${title?esc(title):"+ eintragen"}</span><span class="chips">${chips}</span></button>`}).join("");
+  const isNow=today>=0,tk=isNow?DAYS[today][0]:"",te=tage[tk]||{},tg=te.gerichtId&&gById(te.gerichtId);
+  const hero=isNow?`<section class="hero"><div class="k">Heute, ${DAYS[today][1]}</div><div class="n">${tg?esc(tg.name):te.text?esc(te.text):"Noch nichts geplant"}</div>
+    <div class="row">${tg?`${tg.dauer?`<span class="chip">${esc(tg.dauer)} min</span>`:""}${tg.eiweiss?`<span class="chip">${esc(PROTEIN[tg.eiweiss]||"")}</span>`:""}<button data-rate-g="${esc(tg.id)}">Wie war's?</button>`:`<button class="acc" data-day="${tk}">Gericht wählen</button>`}</div></section>`:"";
+  return `${hero}<div class="row" style="margin-top:18px;justify-content:space-between">
+    <div class="row"><button class="ghost" data-act="wk-1" aria-label="Vorige Woche">‹</button><h3>KW ${esc(S.week.split("-W")[1])} · ${fmt(dayDate(S.week,0))}–${fmt(dayDate(S.week,6))}</h3><button class="ghost" data-act="wk+1" aria-label="Nächste Woche">›</button></div>
+    <div class="row">${S.sample?`<button class="pri" data-act="suggest">Woche vorschlagen</button>`:S.auftrag&&S.auftrag.status==="offen"?`<button class="pri" disabled>Auftrag liegt bei Claude …</button>`:`<button class="pri" data-act="auftrag">Woche von Claude planen lassen</button>`}</div></div>
+  <div class="week">${cards}</div>
+  ${S.sugg?viewSugg():""}
+  ${viewWuensche()}
+  <h2>Wochenbilanz</h2>${viewBilanz(tage)}
+  ${viewAngebote()}
+  ${S.vorschlag?.text?`<h2>Hinweis von Claude</h2><div class="note">${esc(S.vorschlag.text)}<div class="mute" style="margin-top:6px">Stand: ${esc(S.vorschlag.stand||"")}</div></div>`:""}`;
+}
+
+function viewBilanz(tage){
+  const gs=DAYS.map(([k])=>tage[k]?.gerichtId&&gById(tage[k].gerichtId)).filter(Boolean);
+  const c=t=>gs.filter(g=>g.eiweiss===t).length;
+  const fisch=c("fisch"),huel=c("huelsen"),wurst=c("wurst"),fleisch=c("fleisch")+c("gefluegel")+wurst,gem=gs.filter(g=>g.gemuese).length,fertig=gs.filter(g=>g.verarbeitung==="fertig"||g.salzreich).length,voll=gs.filter(g=>g.vollkorn).length;
+  const m=(lbl,val,goal,pct,note,warn)=>`<div class="meter${warn?" warn":""}"><span class="mute">${lbl}</span><br><b>${val}</b> <span class="mute">${goal}</span><div class="bar"><i style="width:${Math.min(100,Math.max(0,pct))}%"></i></div><small>${note}</small></div>`;
+  if(!gs.length)return `<p class="mute">Sobald Gerichte aus eurer Sammlung eingeplant sind, zeigt die Bilanz, wie die Woche zu den DGE-Empfehlungen passt. Freitext-Einträge zählen nicht mit.</p>`;
+  return `<div class="bal">
+   ${m("Fisch","" +fisch,"Ziel 1–2×",fisch/2*100,"DGE: 1–2× pro Woche",fisch<1)}
+   ${m("Hülsenfrüchte",""+huel,"Ziel ≥ 1×",huel*100,"DGE: mind. 1× pro Woche",huel<1)}
+   ${m("Fleisch / Geflügel / Wurst",""+fleisch,wurst?`davon ${wurst}× verarbeitet`:"Mahlzeiten",fleisch>=4?100:fleisch/4*100,"DGE: max. 300 g Fleisch+Wurst pro Woche, Aufschnitt zählt mit. Verarbeitetes Fleisch möglichst selten.",fleisch>=4||wurst>1)}
+   ${m("Mit Gemüse",gem+"/"+gs.length,"Gerichte",gs.length?gem/gs.length*100:0,"DGE: 5 Portionen Obst+Gemüse am Tag",gem<gs.length)}
+   ${m("Fertigprodukt-lastig",""+fertig,fertig===1?"Mahlzeit":"Mahlzeiten",fertig>=2?100:fertig/2*100,"Ziel der Familie: seltener. Salz ist laut GBD-Studie das wichtigste Ernährungsrisiko – Fertigsoßen und -fleisch sind große Quellen.",fertig>=2)}
+   ${m("Vollkorn",voll+"/"+gs.length,"Gerichte",gs.length?voll/gs.length*100:0,"DGE: Vollkorn ist die beste Wahl",false)}
+  </div><p class="mute">Gilt nur für die eingeplante Hauptmahlzeit. Die Ampel ab 4 Fleischmahlzeiten ist eine Faustregel der App, kein DGE-Wert.</p>`;
+}
+
+function viewAngebote(){
+  const a=S.angebote;if(!a)return `<h2>Angebote KW ${esc(S.week.split("-W")[1])}</h2><p class="mute">Für diese Woche sind noch keine Angebote eingetragen. Die geplante Aufgabe trägt sie sonntags abends ein.</p>`;
+  const items=(Array.isArray(a.artikel)?a.artikel:[]).map(x=>`<div class="item"><div class="grow"><span class="t">${esc(x.produkt)}</span> <span class="mute">${esc(x.markt)}</span>${x.hinweis?`<div class="mute">${esc(x.hinweis)}</div>`:""}</div><b style="white-space:nowrap">${esc(x.preis)}</b></div>`).join("");
+  const saison=(Array.isArray(a.saison)?a.saison:[]).map(s=>`<span class="chip g">${esc(s)}</span>`).join("");
+  const src=(Array.isArray(a.quellen)?a.quellen:[]).map(q=>{const u=safeUrl(q.url);return u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(q.name)}</a>`:esc(q.name)}).join(" · ");
+  return `<h2>Angebote ${esc(a.zeitraum||"")}</h2>
+   ${saison?`<p class="mute" style="margin:0 0 6px">Saison & regional jetzt:</p><div class="chips" style="margin-bottom:12px">${saison}</div>`:""}
+   <div class="list">${items}</div>
+   ${a.hinweis?`<p class="mute">${esc(a.hinweis)}</p>`:""}
+   <p class="mute src">Stand ${esc(a.stand||"")} · Quellen: ${src}</p>`;
+}
+
+function viewWuensche(){
+  const open=S.wuensche.filter(w=>!w.erledigt);
+  const pName=id=>(S.personen.find(p=>p.id===id)||{}).name||"Jemand";
+  const dayOpts=`<option value="">Tag …</option>`+DAYS.map(([k,n])=>`<option value="${k}">${n}</option>`).join("");
+  const rows=open.map(w=>`<div class="item"><div class="grow"><span class="t">${esc(w.text)}</span><div class="mute">${esc(pName(w.personId))}${w.tag?" · gern am "+esc((DAYS.find(d=>d[0]===w.tag)||[,""])[1]):""}</div></div>
+    <select data-wplan="${esc(w.id)}" aria-label="Einplanen am" style="width:auto;min-height:44px">${dayOpts}</select><button class="ghost" data-wdone="${esc(w.id)}" aria-label="Erledigt">✓</button></div>`).join("");
+  return `<h2>Lust auf …</h2>
+   <form class="row" id="wForm"><select id="wP" style="flex:0 1 140px" aria-label="Wer">${S.personen.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select>
+   <input id="wT" placeholder="z. B. Pfannkuchen, Linsensuppe" style="flex:1 1 200px" autocomplete="off"><select id="wD" style="flex:0 1 130px" aria-label="Wunschtag">${dayOpts.replace("Tag …","egal wann")}</select><button class="pri">Anmelden</button></form>
+   <div class="list" style="margin-top:8px">${rows||`<p class="mute">Keine offenen Wünsche. Wünsche fließen in den Wochenvorschlag ein.</p>`}</div>`;
+}
+
+function viewAusgaben(){
+  const now=new Date(),ym=d=>String(d).slice(0,7),cur=now.toISOString().slice(0,7);
+  const prevD=new Date(now.getFullYear(),now.getMonth()-1,15),prev=prevD.toISOString().slice(0,7);
+  const sum=(list)=>list.reduce((a,b)=>a+(Number(b.summe)||0),0);
+  const inM=m=>S.ausgaben.filter(a=>ym(a.datum)===m);
+  const kat=(list,k)=>list.reduce((a,b)=>a+(Number((b.kats||{})[k])||0),0);
+  const share=(list,ks)=>{const s=sum(list);return s?ks.reduce((a,k)=>a+kat(list,k),0)/s*100:null};
+  const c=inM(cur),p=inM(prev);const sc=share(c,["Süßes & Snacks","Softdrinks & Säfte"]),sp=share(p,["Süßes & Snacks","Softdrinks & Säfte"]);
+  const byMarkt={};c.forEach(a=>{byMarkt[a.markt||"?"]=(byMarkt[a.markt||"?"]||0)+(Number(a.summe)||0)});
+  const last=[...S.ausgaben].sort((a,b)=>String(b.datum).localeCompare(String(a.datum))).slice(0,8);
+  return `<h2>Ausgaben</h2>
+   <div class="bal"><div class="meter"><span class="mute">Dieser Monat</span><br><b>${euro(sum(c))}</b> <span class="mute">${c.length} Belege</span><small>Vormonat: ${euro(sum(p))}</small></div>
+   <div class="meter${sc!=null&&sc>15?" warn":""}"><span class="mute">Anteil Süßes, Snacks, Softdrinks</span><br><b>${sc==null?"–":sc.toFixed(0)+" %"}</b><div class="bar"><i style="width:${Math.min(100,sc||0)}%"></i></div><small>Vormonat: ${sp==null?"–":sp.toFixed(0)+" %"} · nur aus Kassenbons mit Positionen. Die 15-%-Markierung ist eine Faustregel der App, kein Fachwert.</small></div>
+   <div class="meter"><span class="mute">Nach Markt (Monat)</span>${Object.entries(byMarkt).map(([k,v])=>`<div class="row" style="justify-content:space-between"><span>${esc(k)}</span><b style="font-size:16px">${euro(v)}</b></div>`).join("")||"<small>–</small>"}</div></div>
+   <div class="row" style="margin-top:10px">${S.sampleImg?`<label class="btn pri" style="margin:0;display:inline-flex;align-items:center;cursor:pointer;color:#fff;background:var(--red);border-color:var(--red)">Kassenbon fotografieren<input type="file" id="bonFile" accept="image/*" capture="environment" hidden></label>`:""}<button data-act="bonmanual">Betrag von Hand</button></div>${S.sampleImg?"":`<p class="mute" style="margin-top:6px">Kassenbon-Foto: im Claude-Chat schicken mit „Trag diesen Bon in die Familien-App ein“.</p>`}
+   ${S.bon?.loading?`<div class="note" style="margin-top:10px">Claude liest den Kassenbon …</div>`:""}${S.bon?.error?`<div class="note r" style="margin-top:10px">${esc(S.bon.error)}</div>`:""}
+   ${last.length?`<div class="list" style="margin-top:10px">${last.map(a=>`<div class="item"><div class="grow"><span class="t">${esc(a.markt||"?")}</span> <span class="mute">${esc(String(a.datum||"").split("-").reverse().join("."))}${(a.posten||[]).length?` · ${a.posten.length} Positionen`:""}</span></div><b style="white-space:nowrap">${euro(a.summe)}</b><button class="ghost" data-delbon="${esc(a.id)}" aria-label="Beleg löschen">×</button></div>`).join("")}</div>`:""}`;
+}
+
+function viewSugg(){
+  const s=S.sugg;if(s.loading)return `<div class="note" style="margin-top:12px">Claude plant die Woche …</div>`;
+  if(s.error)return `<div class="note r" style="margin-top:12px">${esc(s.error)}</div>`;
+  const rows=(s.tage||[]).map(t=>{const g=t.gerichtId&&gById(t.gerichtId);const n=DAYS.find(d=>d[0]===t.tag);if(!n)return"";
+    return `<div class="item sugg"><div class="grow"><span class="mute">${n[1]}</span><div class="t">${esc(g?g.name:t.idee)}${g?"":" <span class='chip'>neue Idee</span>"}</div><div class="mute">${esc(t.warum)}</div></div><button data-act="take" data-tag="${esc(t.tag)}">Übernehmen</button></div>`}).join("");
+  return `<h2>Vorschlag</h2><div class="list">${rows}</div>${s.hinweis?`<p class="mute">${esc(s.hinweis)}</p>`:""}<div class="row"><button class="pri" data-act="takeall">Alle übernehmen</button><button class="ghost" data-act="dropsugg">Verwerfen</button></div>`;
+}
+
+function viewGerichte(){
+  const q=S.q.toLowerCase();const isV=g=>g.status==="vorschlag";
+  const pool=S.gerichte.filter(g=>g.status!=="abgelehnt"&&(S.gView==="vorschlaege"?isV(g):!isV(g)));
+  const list=pool.filter(g=>(!q||(g.name+" "+(g.zutaten||"")).toLowerCase().includes(q))&&(!S.tagFilter||(g.tags||[]).includes(S.tagFilter)));
+  const nV=S.gerichte.filter(isV).length,nU=S.gerichte.filter(g=>!isV(g)&&g.status!=="abgelehnt").length;
+  const items=list.map(g=>{const a=avgRating(g);const v=isV(g);return `<div class="item${v?" vor":""}"><div class="grow">${v?`<span class="chip v" style="margin-bottom:6px;display:inline-block">Vorschlag von Claude</span><br>`:""}<button type="button" class="ghost" style="border:0;padding:0;min-height:0;text-align:left;font-size:17px" data-edit-g="${esc(g.id)}"><span class="t">${esc(g.name)}</span></button>
+    <div class="chips" style="margin-top:6px">${g.dauer?`<span class="chip">${esc(g.dauer)} min</span>`:""}${g.eiweiss?`<span class="chip${g.eiweiss==="fisch"||g.eiweiss==="huelsen"?" g":""}">${esc(PROTEIN[g.eiweiss]||"")}</span>`:""}${g.gemuese?`<span class="chip g">Gemüse</span>`:""}${g.verarbeitung==="fertig"?`<span class="chip r">Fertigprodukt</span>`:g.verarbeitung==="teils"?`<span class="chip">teils fertig</span>`:""}${g.salzreich?`<span class="chip r">salzreich</span>`:""}${g.claude_ausfuellen?`<span class="chip g">Claude ergänzt …</span>`:""}${(g.tags||[]).map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div>
+    ${g.besser?`<div style="margin-top:8px;font-size:14px"><b>Besser:</b> ${esc(g.besser)}</div>`:""}
+    ${v?`<div class="row" style="margin-top:10px"><button class="pri" data-acc="${esc(g.id)}">Übernehmen</button><button data-edit-g="${esc(g.id)}">Anpassen</button><button class="ghost" data-rej="${esc(g.id)}">Ablehnen</button></div>`
+       :`<div class="mute" style="margin-top:6px">${a?("Bewertung Ø "+a.toFixed(1)+" von 3 · "):""}${Object.keys(g.bewertung||{}).length} von ${S.personen.length} bewertet</div>`}</div>
+    ${v?"":`<button data-rate-g="${esc(g.id)}">Bewerten</button>`}</div>`}).join("");
+  return `<div class="row" style="margin-top:14px;justify-content:space-between"><div class="seg" role="group"><button data-gview="unsere" aria-pressed="${S.gView!=="vorschlaege"}">Unsere (${nU})</button><button data-gview="vorschlaege" aria-pressed="${S.gView==="vorschlaege"}">Vorschläge (${nV})</button></div><button class="pri" data-act="newg">+ Gericht</button></div>
+   <div class="row" style="margin-top:10px"><input id="q" placeholder="Gericht oder Zutat suchen" value="${esc(S.q)}" style="flex:1 1 220px"></div>
+   <div class="tagpick" style="margin-top:10px">${["",...TAGS].map(t=>`<button class="${S.tagFilter===t?"pri":"ghost"}" data-tagf="${esc(t)}" style="min-height:36px;padding:6px 12px">${t||"Alle"}</button>`).join("")}</div>
+   ${S.gView==="vorschlaege"?`<p class="mute" style="margin-top:14px">Rezeptideen von Claude, saisonal und familientauglich. Ausprobieren, dann übernehmen, so anpassen, wie es wirklich gelaufen ist, oder ablehnen. Vorschläge lassen sich auch direkt in der Woche einplanen.</p>`:""}
+   <h2>${list.length} ${list.length===1?"Gericht":"Gerichte"}</h2>
+   <div class="list">${items||`<p class="mute">${S.gView==="vorschlaege"?"Keine offenen Vorschläge.":"Noch keine eigenen Gerichte. Tragt ein, was es gab, oder übernehmt Vorschläge."}</p>`}</div>`;
+}
+
+function viewEinkauf(){
+  const open=S.einkauf.filter(e=>!e.erledigt),done=S.einkauf.filter(e=>e.erledigt);
+  const it=e=>`<div class="item${e.erledigt?" done":""}"><input type="checkbox" class="check" data-ek="${esc(e.id)}" ${e.erledigt?"checked":""} aria-label="erledigt"><div class="grow"><span class="t">${esc(e.text)}</span>${e.markt?` <span class="mute">${esc(e.markt)}</span>`:""}</div></div>`;
+  return `<form class="row" id="ekForm" style="margin-top:14px"><input id="ekText" placeholder="z. B. 1 kg Möhren" style="flex:1 1 200px" autocomplete="off"><select id="ekMarkt" style="flex:0 1 140px"><option value="">egal</option><option>Edeka</option><option>Aldi</option><option>Kaufland</option></select><button class="pri">Hinzufügen</button></form>
+   <div class="row" style="margin-top:8px"><button data-act="fromplan">Zutaten aus Wochenplan</button>${done.length?`<button class="ghost" data-act="cleardone">Erledigte löschen</button>`:""}</div>
+   <h2>Offen (${open.length})</h2><div class="list">${open.map(it).join("")||`<p class="mute">Liste ist leer.</p>`}</div>
+   ${done.length?`<h2>Erledigt</h2><div class="list">${done.map(it).join("")}</div>`:""}
+   ${viewAusgaben()}`;
+}
+
+function viewFamilie(){
+  const cards=S.personen.map(p=>{const a=age(p);return `<div class="item"><div class="grow"><span class="t">${esc(p.name)}</span> <span class="mute">${a!=null?a+" Jahre":""}${p.rolle==="kind"?" · Kind":""}</span>
+   ${p.mag?`<div><b>Mag:</b> ${esc(p.mag)}</div>`:""}${p.magNicht?`<div><b>Mag nicht:</b> ${esc(p.magNicht)}</div>`:""}${p.unvertraeglich?`<div><b>Verträgt nicht / Allergie:</b> ${esc(p.unvertraeglich)}</div>`:""}${p.ziel?`<div><b>Ziel:</b> ${esc(p.ziel)}</div>`:""}${bedarfAktiv(p)?`<div><b>Gerade:</b> ${esc(p.bedarf)}${p.bedarfBis?` <span class="mute">bis ${esc(p.bedarfBis.split("-").reverse().join("."))}</span>`:""}</div>`:""}
+   ${!p.mag&&!p.magNicht?`<div class="mute">Noch keine Vorlieben eingetragen.</div>`:""}</div><button data-edit-p="${esc(p.id)}">Bearbeiten</button></div>`}).join("");
+  return `<h2>Wer isst mit</h2><div class="list">${cards||`<p class="mute">Noch niemand angelegt.</p>`}</div><div class="row" style="margin-top:10px"><button data-act="newp">+ Person</button><button class="ghost" data-act="logout">Abmelden${window.famWer&&window.famWer()?" ("+esc((S.personen.find(p=>p.id===window.famWer())||{}).name||window.famWer())+")":""}</button></div>
+  <div class="note" style="margin-top:16px">Vorlieben wachsen vor allem über die Bewertungen: Nach dem Essen kurz bei „Gerichte“ für jede Person Nein, Geht oder Lecker antippen. Daraus lernt der Wochenvorschlag.</div>`;
+}
+
+function viewWissen(){
+  return `<h2>Welche Referenzen die App nutzt</h2>
+  <p>Es gibt nicht <i>die</i> eine beste Quelle. Die App arbeitet deshalb in drei Schichten:</p>
+  <div class="list">
+   <div class="item"><div class="grow"><span class="t">1 · Grundgerüst: DGE „Gut essen und trinken“ (2024)</span><div>Deutscher Standard, auf den Nährstoffbedarf gerechnet. Schwäche: Das Rechenmodell gewichtet Gesundheit nur mit 30 %, Umwelt mit 30 % und die Nähe zu heutigen Essgewohnheiten mit 40 %. Die Mengen sind also ein Kompromiss, kein reines Gesundheitsoptimum.</div></div></div>
+   <div class="item"><div class="grow"><span class="t">2 · Gesundheitsschwerpunkte: Global Burden of Disease (Lancet 2019)</span><div>Weltweit wichtigste ernährungsbedingte Risiken: zu viel Salz, zu wenig Vollkorn, zu wenig Obst. Darauf achtet der Wochenvorschlag besonders. Dazu: Nüsse und Hülsenfrüchte regelmäßig, Wurst und verarbeitetes Fleisch selten.</div></div></div>
+   <div class="item"><div class="grow"><span class="t">3 · Persönlicher Bedarf</span><div>Eiweiß: 0,8 g pro kg Körpergewicht und Tag für Erwachsene von 19 bis unter 65 (D-A-CH-Referenzwert). Wer mehr als 5 Stunden pro Woche trainiert: je nach Trainingszustand und Ziel 1,2–2,0 g/kg (DGE-Arbeitsgruppe Sporternährung, 2020). Kinder: Optimierte Mischkost (FKE, Update 2025).</div></div></div>
+  </div>
+  <h2>Die DGE-Orientierungswerte</h2>
+  <div class="list">
+   <div class="item"><div class="grow"><span class="t">Obst und Gemüse</span><div>Mindestens 5 Portionen am Tag, etwa 550 g, gern saisonal.</div></div></div>
+   <div class="item"><div class="grow"><span class="t">Hülsenfrüchte und Nüsse</span><div>Hülsenfrüchte mindestens 1× pro Woche (ca. 125 g), täglich eine Handvoll Nüsse (ca. 25 g).</div></div></div>
+   <div class="item"><div class="grow"><span class="t">Fisch</span><div>1–2× pro Woche.</div></div></div>
+   <div class="item"><div class="grow"><span class="t">Fleisch und Wurst</span><div>Höchstens 300 g pro Woche zusammen. Fleisch gehört dazu (Eisen, Zink, B12), die Menge ist die Frage.</div></div></div>
+   <div class="item"><div class="grow"><span class="t">Außerdem</span><div>Vollkorn bevorzugen, pflanzliche Öle, Milchprodukte täglich, am besten Wasser trinken (rund 1,5 l).</div></div></div>
+  </div>
+  <h2>Kinder</h2>
+  <p>Die Optimierte Mischkost ist eine echte Mischkost mit Fleisch, Fisch, Eiern und Milch in altersgerechten Mengen, gedacht als Familienessen. Die App setzt für Kinder bewusst keine Kalorien- oder Gewichtsziele. Bei Sorgen um Gewicht oder Wachstum ist die Kinderarztpraxis der richtige Ort.</p>
+  <h2>Gelüste und Snacks</h2>
+  <p>Dass Heißhunger auf etwas einen bestimmten Nährstoffmangel anzeigt, ist wissenschaftlich kaum belegt. Häufiger stecken Gewohnheit, Stress, Schlafmangel oder unregelmäßiges Essen dahinter. Die App nutzt Wünsche deshalb zum Planen, nicht als Diagnose. Wer dauerhaft müde ist oder einen Mangel vermutet, lässt das per Blutbild beim Arzt klären. Snack-Trends zeigt die App für den ganzen Haushalt über die Kassenbons, nicht pro Person.</p>
+  <p class="mute src">Quellen: <a href="https://www.dge.de/gesunde-ernaehrung/gut-essen-und-trinken/dge-empfehlungen/" target="_blank" rel="noopener">DGE – Gut essen und trinken</a> · <a href="https://www.thieme-connect.com/products/ejournals/abstract/10.1055/a-2459-8599" target="_blank" rel="noopener">Gonder et al. 2024 – Kommentar zu den DGE-Empfehlungen</a> · <a href="https://healthdata.org/research-analysis/library/health-effects-dietary-risks-195-countries-1990-2017-systematic-analysis" target="_blank" rel="noopener">GBD 2017 Diet Collaborators, Lancet 2019</a> · <a href="https://www.dge.de/fileadmin/dok/presse/meldungen/2011-2018/DGE-Pressemeldung-aktuell-08-2017-Referenzwert-Protein.pdf" target="_blank" rel="noopener">DGE – Referenzwerte Protein</a> · <a href="https://www.germanjournalsportsmedicine.com/archive/archive-2020/issue-7-8-9/protein-intake-in-sports-position-of-the-working-group-sports-nutrition-of-the-german-nutrition-society-dge/" target="_blank" rel="noopener">DGE-AG Sporternährung – Protein im Sport</a> · <a href="https://www.ernaehrungs-umschau.de/fileadmin/Ernaehrungs-Umschau/pdfs/pdf_2025/09_25/EU09_2025_M558_M565_cc.pdf" target="_blank" rel="noopener">Update Optimierte Mischkost 2025</a> · <a href="https://www.apotheken-umschau.de/heisshunger" target="_blank" rel="noopener">Apotheken Umschau – Heißhunger</a></p>`;
+}
+
+/* ---------- Dialoge ---------- */
+function openDlg(html,onSave){const f=$("#dlgForm");f.innerHTML=html;const d=$("#dlg");f.onsubmit=async e=>{const btn=e.submitter;if(!btn||btn.value!=="save")return;e.preventDefault();btn.disabled=true;try{await onSave(new FormData(f));d.close()}catch(err){btn.disabled=false;setStatus(errText(err),true)}};d.showModal()}
+function errText(e){if(e&&e.code==="invalid_argument"&&S.readOnly!==false)return "Speichern nicht erlaubt – nur Lesezugriff?";if(e&&e.code==="quota_exceeded")return "Speicher voll: "+(e.message||"");return "Fehler: "+((e&&e.message)||e)}
+
+function dlgGericht(g){
+  g=g||{tags:[]};
+  openDlg(`<h3>${g.id?"Gericht bearbeiten":"Neues Gericht"}</h3>
+   <label for="f-k">Was gab es? In einem Satz, wie du es erzählen würdest</label><textarea id="f-k" name="beschreibung" placeholder="z. B. Köttbullar von Edeka aus der Packung in Olivenöl, Pfanni-Püree mit Milch und Butter, Rahmsoße aus der Tüte">${esc(g.beschreibung)}</textarea>
+   ${S.sample?`<div class="row" style="margin-top:6px"><button type="button" id="fillAI">Mit Claude ausfüllen</button><span class="mute" id="fillMsg"></span></div>`:`<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="claudeFill" style="width:auto;accent-color:var(--forest)"${g.claude_ausfuellen||!g.id?" checked":""}> Claude ergänzt Angaben und bessere Variante (beim nächsten Claude-Lauf)</label>`}
+   <label for="f-n">Name</label><input id="f-n" name="name" required value="${esc(g.name)}">
+   <div class="row"><div style="flex:1 1 120px"><label for="f-d">Dauer (Minuten)</label><input id="f-d" name="dauer" type="number" inputmode="numeric" min="0" value="${esc(g.dauer)}"></div>
+   <div style="flex:1 1 180px"><label for="f-e">Haupt-Eiweißquelle</label><select id="f-e" name="eiweiss"><option value="">–</option>${Object.entries(PROTEIN).map(([k,v])=>`<option value="${k}"${g.eiweiss===k?" selected":""}>${v}</option>`).join("")}</select></div></div>
+   <div class="row"><div style="flex:1 1 200px"><label for="f-v">Zubereitung</label><select id="f-v" name="verarbeitung">${Object.entries(VERARB).map(([k,v])=>`<option value="${k}"${(g.verarbeitung||"frisch")===k?" selected":""}>${v}</option>`).join("")}</select></div></div>
+   <label>Merkmale</label><div class="tagpick">${TAGS.map(t=>`<label><input type="checkbox" name="tag" value="${t}"${(g.tags||[]).includes(t)?" checked":""}>${t}</label>`).join("")}
+    <label><input type="checkbox" name="gemuese"${g.gemuese?" checked":""}>mit Gemüse</label><label><input type="checkbox" name="vollkorn"${g.vollkorn?" checked":""}>Vollkorn</label><label><input type="checkbox" name="salzreich"${g.salzreich?" checked":""}>salzreich</label></div>
+   <label for="f-b">Bessere Variante (Ziel: seltener die Fertigversion)</label><textarea id="f-b" name="besser">${esc(g.besser)}</textarea>
+   <label for="f-z">Zutaten für die Einkaufsliste (optional, eine pro Zeile)</label><textarea id="f-z" name="zutaten">${esc(g.zutaten)}</textarea>
+   <label for="f-r">Zubereitung / Notizen</label><textarea id="f-r" name="notiz">${esc(g.notiz)}</textarea>
+   <div class="act">${g.id?`<button type="button" class="ghost" id="delG">Löschen</button>`:""}<button value="cancel" formnovalidate class="ghost">Abbrechen</button><button value="save" class="pri">${g.status==="vorschlag"?"Speichern & übernehmen":"Speichern"}</button></div>`,
+  async fd=>{const body={name:fd.get("name").trim(),dauer:fd.get("dauer")?Number(fd.get("dauer")):null,eiweiss:fd.get("eiweiss")||"",tags:fd.getAll("tag"),gemuese:fd.has("gemuese"),vollkorn:fd.has("vollkorn"),salzreich:fd.has("salzreich"),verarbeitung:fd.get("verarbeitung"),claude_ausfuellen:S.sample?false:fd.has("claudeFill"),beschreibung:fd.get("beschreibung"),besser:fd.get("besser"),zutaten:fd.get("zutaten"),notiz:fd.get("notiz"),bewertung:g.bewertung||{},quelle:g.quelle||"familie",status:g.status==="vorschlag"||g.status==="abgelehnt"?"angenommen":(g.status||"angenommen"),geaendert:new Date().toISOString()};
+    if(body.dauer!=null&&body.dauer<=20&&!body.tags.includes("schnell"))body.tags.push("schnell");
+    const ref=g.id?S.db.collection("gerichte").doc(g.id):S.db.collection("gerichte").doc();await ref.set(body)});
+  const fill=$("#fillAI");if(fill)fill.onclick=()=>fillGericht();
+  const del=$("#delG");if(del)del.onclick=async()=>{if(del.dataset.sure){await S.db.collection("gerichte").doc(g.id).delete();$("#dlg").close()}else{del.dataset.sure="1";del.textContent="Wirklich löschen?"}};
+}
+
+async function fillGericht(){
+  const f=$("#dlgForm"),E=n=>f.elements.namedItem(n),txt=E("beschreibung").value.trim(),msg=$("#fillMsg");if(!txt){msg.textContent="Erst kurz beschreiben.";return}
+  msg.textContent="Claude denkt …";$("#fillAI").disabled=true;
+  const prompt=`Ein Familienessen (Hauptmahlzeit) wird so beschrieben: "${txt}".
+Ordne es ein und antworte NUR mit JSON:
+{"name":"<kurzer Gerichtname>","dauer":<Minuten, Schätzung>,"eiweiss":"<eine von: ${Object.keys(PROTEIN).join(", ")}>","verarbeitung":"<frisch|teils|fertig>","gemuese":<true wenn eine nennenswerte Gemüseportion dabei ist>,"vollkorn":<true/false>,"salzreich":<true wenn Fertigsoßen, Fertigfleisch, Würzmischungen o. Ä. den Salzgehalt deutlich erhöhen>,"tags":[<passende aus: ${TAGS.join(", ")}>],"zutaten":"<Zutaten, eine pro Zeile>","besser":"<2–3 Sätze: eine alltagstaugliche, kinderfreundliche, gesündere Variante desselben Gerichts mit ungefährer Zeit; ggf. Vorkoch-Tipp, Gemüsebeilage, weniger Salz>"}
+Regeln: "wurst" nur für Wurst/Schinken/Speck/gepökelte Ware; Hackfleischprodukte sind "fleisch" oder "gefluegel". Nichts beschönigen, nichts dramatisieren.`;
+  try{let v=S.sample.json?await S.sample.json(prompt,{modelTier:"default"}):null;
+    if(!v){const r=await S.sample(prompt,{modelTier:"default"});v=JSON.parse((r.text||"").replace(/^[^{]*/,"").replace(/[^}]*$/,""))}
+    if(!E("name").value)E("name").value=String(v.name||"");
+    if(v.dauer)E("dauer").value=Number(v.dauer)||"";
+    if(PROTEIN[v.eiweiss])E("eiweiss").value=v.eiweiss;
+    if(VERARB[v.verarbeitung])E("verarbeitung").value=v.verarbeitung;
+    E("gemuese").checked=!!v.gemuese;E("vollkorn").checked=!!v.vollkorn;E("salzreich").checked=!!v.salzreich;
+    const tg=Array.isArray(v.tags)?v.tags:[];f.querySelectorAll('input[name=tag]').forEach(c=>{if(tg.includes(c.value))c.checked=true});
+    if(!E("zutaten").value&&v.zutaten)E("zutaten").value=String(v.zutaten);
+    if(v.besser)E("besser").value=String(v.besser);
+    msg.textContent="Ausgefüllt – bitte kurz prüfen.";
+  }catch(e){msg.textContent=e&&e.code==="rate_limited"?"Zu viele Anfragen, später nochmal.":"Hat nicht geklappt: "+((e&&e.message)||e)}
+  $("#fillAI").disabled=false;
+}
+
+function dlgRate(g){
+  const rows=S.personen.map(p=>`<div class="item"><div class="grow t">${esc(p.name)}</div><div class="rate">${RATE.map(([v,l])=>`<button type="button" data-p="${esc(p.id)}" data-v="${v}" aria-pressed="${(g.bewertung||{})[p.id]===v}">${l}</button>`).join("")}</div></div>`).join("");
+  openDlg(`<h3>${esc(g.name)} – wie war's?</h3><p class="mute">Für jede Person antippen. Wird sofort gespeichert.</p><div class="list">${rows}</div><div class="act"><button value="cancel" class="pri">Fertig</button></div>`,async()=>{});
+  $("#dlgForm").querySelectorAll(".rate button").forEach(b=>b.onclick=async()=>{const pid=b.dataset.p,v=Number(b.dataset.v);
+    b.parentElement.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+    try{await S.db.collection("gerichte").doc(g.id).update({bewertung:{[pid]:v}})}catch(e){setStatus(errText(e),true)}});
+}
+
+function dlgPerson(p){
+  p=p||{rolle:"erwachsen"};
+  openDlg(`<h3>${p.id?esc(p.name):"Neue Person"}</h3>
+   <div class="row"><div style="flex:1 1 160px"><label for="p-n">Name</label><input id="p-n" name="name" required value="${esc(p.name)}"></div>
+   <div style="flex:1 1 100px"><label for="p-g">Geburtsjahr</label><input id="p-g" name="geburtsjahr" inputmode="numeric" value="${esc(p.geburtsjahr)}"></div>
+   <div style="flex:1 1 120px"><label for="p-r">Rolle</label><select id="p-r" name="rolle"><option value="erwachsen"${p.rolle!=="kind"?" selected":""}>Erwachsen</option><option value="kind"${p.rolle==="kind"?" selected":""}>Kind</option></select></div></div>
+   <label for="p-m">Mag gern</label><textarea id="p-m" name="mag" placeholder="z. B. Nudeln, Lachs, Paprika roh">${esc(p.mag)}</textarea>
+   <label for="p-x">Mag nicht</label><textarea id="p-x" name="magNicht" placeholder="z. B. Pilze, scharf">${esc(p.magNicht)}</textarea>
+   <label for="p-u">Allergien / Unverträglichkeiten</label><input id="p-u" name="unvertraeglich" value="${esc(p.unvertraeglich)}">
+   <label for="p-z">Ziel (bei Erwachsenen z. B. abnehmen, mehr Eiweiß)</label><input id="p-z" name="ziel" value="${esc(p.ziel)}">
+   <div class="row"><div style="flex:2 1 220px"><label for="p-b">Phase mit besonderem Bedarf</label><input id="p-b" name="bedarf" value="${esc(p.bedarf)}" placeholder="z. B. Krafttraining 4×/Woche, 6 h"></div>
+   <div style="flex:1 1 140px"><label for="p-bb">bis</label><input id="p-bb" name="bedarfBis" type="date" value="${esc(p.bedarfBis)}"></div></div>
+   <p class="mute">Trainingsumfang in Stunden pro Woche angeben: Erst ab etwa 5 h sieht die DGE-Arbeitsgruppe Sporternährung einen höheren Eiweißbedarf. Alles hier sehen alle, mit denen die App geteilt ist.</p>
+   <div class="act"><button value="cancel" formnovalidate class="ghost">Abbrechen</button><button value="save" class="pri">Speichern</button></div>`,
+  async fd=>{const body={name:fd.get("name").trim(),geburtsjahr:fd.get("geburtsjahr").trim(),rolle:fd.get("rolle"),mag:fd.get("mag"),magNicht:fd.get("magNicht"),unvertraeglich:fd.get("unvertraeglich"),ziel:fd.get("ziel"),bedarf:fd.get("bedarf").trim(),bedarfBis:fd.get("bedarfBis")||"",reihenfolge:p.reihenfolge??S.personen.length+1};
+    const id=p.id||body.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||undefined;await S.db.collection("personen").doc(id).set(body)});
+}
+
+function dlgDay(k){
+  const e=(S.plan?.tage||{})[k]||{};const n=DAYS.find(d=>d[0]===k)[1];
+  const o=g=>`<option value="${esc(g.id)}"${e.gerichtId===g.id?" selected":""}>${esc(g.name)}</option>`;
+  const srt=[...S.gerichte].sort((a,b)=>a.name.localeCompare(b.name,"de"));
+  const own=srt.filter(g=>g.status!=="vorschlag"&&g.status!=="abgelehnt").map(o).join(""),vor=srt.filter(g=>g.status==="vorschlag").map(o).join("");
+  const opts=`<optgroup label="Unsere Gerichte">${own}</optgroup>${vor?`<optgroup label="Vorschläge zum Ausprobieren">${vor}</optgroup>`:""}`;
+  openDlg(`<h3>${n}</h3><label for="d-g">Gericht aus der Sammlung</label><select id="d-g" name="g"><option value="">–</option>${opts}</select>
+   <label for="d-t">oder Freitext</label><input id="d-t" name="t" value="${esc(e.gerichtId?"":e.text)}" placeholder="z. B. Reste, auswärts, Geburtstag Oma">
+   <div class="act"><button type="button" class="ghost" id="clrDay">Leeren</button><button value="cancel" formnovalidate class="ghost">Abbrechen</button><button value="save" class="pri">Speichern</button></div>`,
+  async fd=>{await setDay(k,{gerichtId:fd.get("g")||"",text:fd.get("g")?"":fd.get("t").trim()})});
+  $("#clrDay").onclick=async()=>{await setDay(k,{gerichtId:"",text:""});$("#dlg").close()};
+}
+
+async function setDay(k,val){const ref=S.db.doc("plan/"+S.week);
+  const tage={...(S.plan?.tage||{}),[k]:val};await ref.set({tage,geaendert:new Date().toISOString()})}
+
+/* ---------- Claude-Vorschlag ---------- */
+async function suggest(){
+  if(!S.sample)return;S.sugg={loading:true};render();
+  const pers=S.personen.map(p=>({id:p.id,name:p.name,alter:age(p),rolle:p.rolle,mag:p.mag,magNicht:p.magNicht,unvertraeglich:p.unvertraeglich,ziel:p.rolle==="kind"?"":p.ziel,aktuellePhase:bedarfAktiv(p)?p.bedarf:""}));
+  const wuensche=S.wuensche.filter(w=>!w.erledigt).map(w=>({wer:(S.personen.find(p=>p.id===w.personId)||{}).name,was:w.text,tag:w.tag||""}));
+  const ger=S.gerichte.filter(g=>g.status!=="abgelehnt").map(g=>({id:g.id,status:g.status==="vorschlag"?"unerprobter Vorschlag":"eigenes Gericht",name:g.name,dauer:g.dauer,eiweiss:g.eiweiss,verarbeitung:g.verarbeitung||"frisch",salzreich:!!g.salzreich,besser:g.besser||"",tags:g.tags,gemuese:g.gemuese,vollkorn:g.vollkorn,zutaten:(g.zutaten||"").slice(0,300),bewertung:g.bewertung}));
+  const prev=await S.db.doc("plan/"+shiftWeek(S.week,-1)).get().then(s=>s.exists?s.data().tage:null).catch(()=>null);
+  const prompt=`Du planst die Hauptmahlzeit (Abendessen bzw. warmes Essen) für eine Familie in Straubenhardt für die Woche ${S.week} (Montag bis Sonntag).
+Regeln:
+- Grundgerüst DGE "Gut essen und trinken" (2024): Fisch 1–2x/Woche, Hülsenfrüchte mind. 1x/Woche, Fleisch+Wurst max. 300 g/Woche, viel Gemüse, Vollkorn bevorzugen.
+- Gesundheitsschwerpunkte (GBD 2017, Lancet 2019): salzarm kochen, Vollkorn und Obst stärken, Nüsse/Hülsenfrüchte regelmäßig, verarbeitetes Fleisch selten.
+- Offene Wünsche der Familie bevorzugt einplanen (Wunschtag beachten). Ungesunde Wünsche nicht ablehnen, sondern in eine bessere Variante übersetzen und das im "warum" sagen.
+- Hat ein Erwachsener eine aktuelle Trainingsphase (>5 h/Woche), eiweißreichere Gerichte einplanen bzw. im "warum" eine Eiweiß-Ergänzung für diese Person nennen (DGE-AG Sporternährung: 1,2–2,0 g/kg/Tag je nach Training).
+- Kinder: altersgerechte Familienkost (Optimierte Mischkost), keine Diät, keine Kalorienvorgaben.
+- Erwachsenen-Ziele nur über Auswahl/Portionen berücksichtigen.
+- Bevorzuge Gerichte aus der Sammlung mit guten Bewertungen (1=Nein, 2=Geht, 3=Lecker); meide Gerichte, die jemand mit 1 bewertet hat, nicht komplett, aber selten. Nichts, was eine Allergie/Unverträglichkeit verletzt.
+- Fertigprodukt-lastige oder salzreiche Gerichte höchstens 1x pro Woche. Ist ein solches Gericht beliebt, plane statt dessen öfter seine "besser"-Variante als neue Idee ein (gleicher Name + "selbst gemacht"), damit es schrittweise ersetzt wird.
+- Abwechslung: nicht dasselbe wie letzte Woche. Unter der Woche (Mo–Fr) mind. 2 schnelle Gerichte.
+- Nutze aktuelle Angebote und Saisonware, wo es passt. Höchstens 2 neue Ideen außerhalb der Sammlung; "unerprobte Vorschläge" aus der Sammlung zählen als neue Ideen (bevorzuge diese vor ganz neuen).
+Antworte NUR mit JSON: {"tage":[{"tag":"mo","gerichtId":"<id aus Sammlung oder null>","idee":"<Name, falls neue Idee>","warum":"<ein kurzer Satz>"}, ... für mo,di,mi,do,fr,sa,so],"hinweis":"<ein Satz zur Wochenbalance>"}
+Personen: ${JSON.stringify(pers)}
+Wünsche: ${JSON.stringify(wuensche)}
+Sammlung: ${JSON.stringify(ger)}
+Letzte Woche: ${JSON.stringify(prev)}
+Angebote: ${JSON.stringify(S.angebote||{})}`;
+  try{
+    let v=S.sample.json?await S.sample.json(prompt,{modelTier:"default"}):null;
+    if(!v){const r=await S.sample(prompt,{modelTier:"default"});v=JSON.parse((r.text||"").replace(/^[^{]*/,"").replace(/[^}]*$/,""))}
+    if(!v||!Array.isArray(v.tage))throw new Error("Antwort nicht lesbar");
+    v.tage=v.tage.filter(t=>DAYS.some(d=>d[0]===t.tag)).map(t=>({tag:t.tag,gerichtId:gById(t.gerichtId)?t.gerichtId:"",idee:String(t.idee||""),warum:String(t.warum||"")}));
+    S.sugg={tage:v.tage,hinweis:String(v.hinweis||"")};
+  }catch(e){S.sugg={error:e&&e.code==="not_granted"?"Claude-Vorschläge sind in dieser Ansicht nicht freigegeben.":e&&e.code==="rate_limited"?"Gerade zu viele Anfragen – bitte später noch einmal.":"Vorschlag fehlgeschlagen: "+((e&&e.message)||e)}}
+  render();
+}
+async function takeSugg(tags){const tage={...(S.plan?.tage||{})};for(const t of S.sugg.tage.filter(t=>tags.includes(t.tag)))tage[t.tag]={gerichtId:t.gerichtId||"",text:t.gerichtId?"":t.idee};
+  await S.db.doc("plan/"+S.week).set({tage,geaendert:new Date().toISOString()});const wasA=S.sugg.auftrag;S.sugg.tage=S.sugg.tage.filter(t=>!tags.includes(t.tag));if(!S.sugg.tage.length){S.sugg=null;if(wasA&&S.auftrag)await S.db.doc("auftraege/"+S.week).update({status:"uebernommen"})}render()}
+
+/* ---------- Kassenbon ---------- */
+async function resizeImg(file){const bmp=await createImageBitmap(file);const sc=Math.min(1,1600/Math.max(bmp.width,bmp.height));const c=document.createElement("canvas");c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error("Bild nicht lesbar")),"image/jpeg",0.85))}
+async function readBon(file){
+  S.bon={loading:true};render();
+  try{
+    const blob=await resizeImg(file);
+    const prompt=`Lies diesen deutschen Kassenbon. Antworte NUR mit JSON:
+{"markt":"<Edeka|Aldi|Kaufland|anderer Name>","datum":"YYYY-MM-DD","summe":<Gesamtbetrag als Zahl>,"posten":[{"name":"<Artikel>","preis":<Zahl, Rabatte/Pfandrückgabe negativ>,"kat":"<genau eine Kategorie>"}]}
+Kategorien: ${KATS.join(", ")}. Pfand zu "Sonstiges". Nichts erfinden: Ist etwas unlesbar, lass den Posten weg. Ist der Bon gar nicht lesbar: {"fehler":"<kurzer Grund>"}`;
+    let v=null;
+    if(S.sample.json)v=await S.sample.json(prompt,{images:[blob],modelTier:"default"});
+    else{const r=await S.sample(prompt,{images:[blob],modelTier:"default"});v=JSON.parse((r.text||"").replace(/^[^{]*/,"").replace(/[^}]*$/,""))}
+    if(!v||v.fehler)throw new Error(v&&v.fehler?v.fehler:"Antwort nicht lesbar");
+    const posten=(Array.isArray(v.posten)?v.posten:[]).map(p=>({name:String(p.name||"").slice(0,80),preis:Number(p.preis)||0,kat:KATS.includes(p.kat)?p.kat:"Sonstiges"}));
+    S.bon=null;render();
+    dlgBon({markt:String(v.markt||""),datum:/^\d{4}-\d{2}-\d{2}$/.test(v.datum)?v.datum:new Date().toISOString().slice(0,10),summe:Number(v.summe)||posten.reduce((a,b)=>a+b.preis,0),posten});
+  }catch(e){S.bon={error:e&&e.code==="not_granted"?"Bilderkennung ist in dieser Ansicht nicht freigegeben.":e&&e.code==="rate_limited"?"Gerade zu viele Anfragen – bitte später noch einmal.":"Kassenbon nicht gelesen: "+((e&&e.message)||e)};render()}
+}
+function dlgBon(b){
+  const kats={};b.posten.forEach(p=>{kats[p.kat]=(kats[p.kat]||0)+p.preis});
+  const ps=b.posten.reduce((a,p)=>a+p.preis,0);
+  openDlg(`<h3>Beleg prüfen</h3>
+   <div class="row"><div style="flex:1 1 140px"><label for="b-m">Markt</label><input id="b-m" name="markt" required value="${esc(b.markt)}" list="maerkte"><datalist id="maerkte"><option>Edeka</option><option>Aldi</option><option>Kaufland</option></datalist></div>
+   <div style="flex:1 1 140px"><label for="b-d">Datum</label><input id="b-d" name="datum" type="date" required value="${esc(b.datum)}"></div>
+   <div style="flex:1 1 110px"><label for="b-s">Summe €</label><input id="b-s" name="summe" inputmode="decimal" required value="${esc(String(b.summe).replace(".",","))}"></div></div>
+   ${b.posten.length?`<p class="mute">${b.posten.length} Positionen erkannt, zusammen ${euro(ps)}${Math.abs(ps-b.summe)>0.05?` – weicht von der Summe ab, bitte prüfen`:""}.</p>
+   <div class="list">${Object.entries(kats).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`<div class="row" style="justify-content:space-between"><span>${esc(k)}</span><b>${euro(v)}</b></div>`).join("")}</div>`:`<p class="mute">Ohne Positionen zählt der Beleg nur zur Ausgabensumme, nicht zum Snack-Anteil.</p>`}
+   <div class="act"><button value="cancel" formnovalidate class="ghost">Abbrechen</button><button value="save" class="pri">Speichern</button></div>`,
+  async fd=>{const summe=Number(String(fd.get("summe")).replace(",","."));if(!(summe>0))throw new Error("Summe fehlt");
+    const k2={};for(const [k,v] of Object.entries(kats))k2[k]=Math.round(v*100)/100;
+    await S.db.collection("ausgaben").add({markt:fd.get("markt").trim(),datum:fd.get("datum"),summe,posten:b.posten,kats:k2,erstellt:Date.now()})});
+}
+
+/* ---------- Events ---------- */
+document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(!b)return;S.tab=b.dataset.tab;try{localStorage.setItem("tab",S.tab)}catch{}render();window.scrollTo(0,0)});
+document.getElementById("view").addEventListener("click",async e=>{
+  const t=e.target.closest("[data-act],[data-day],[data-edit-g],[data-rate-g],[data-edit-p],[data-tagf],[data-wdone],[data-delbon],[data-acc],[data-rej],[data-gview]");if(!t)return;
+  try{
+  if(t.dataset.gview){S.gView=t.dataset.gview;S.tagFilter="";return render()}
+  if(t.dataset.acc)return await S.db.collection("gerichte").doc(t.dataset.acc).update({status:"angenommen"});
+  if(t.dataset.rej){if(t.dataset.sure)return await S.db.collection("gerichte").doc(t.dataset.rej).update({status:"abgelehnt"});t.dataset.sure="1";t.textContent="Wirklich ablehnen?";return}
+  if(t.dataset.wdone)return await S.db.collection("wuensche").doc(t.dataset.wdone).update({erledigt:true});
+  if(t.dataset.delbon){if(t.dataset.sure)return await S.db.collection("ausgaben").doc(t.dataset.delbon).delete();t.dataset.sure="1";t.textContent="löschen?";return}
+  if(t.dataset.day)return dlgDay(t.dataset.day);
+  if(t.dataset.editG)return dlgGericht(gById(t.dataset.editG));
+  if(t.dataset.rateG)return dlgRate(gById(t.dataset.rateG));
+  if(t.dataset.editP)return dlgPerson(S.personen.find(p=>p.id===t.dataset.editP));
+  if(t.dataset.tagf!==undefined){S.tagFilter=t.dataset.tagf;return render()}
+  const a=t.dataset.act;
+  if(a==="wk-1"||a==="wk+1"){S.week=shiftWeek(S.week,a==="wk+1"?1:-1);subPlan();return render()}
+  if(a==="suggest")return suggest();
+  if(a==="take")return takeSugg([t.dataset.tag]);
+  if(a==="takeall")return takeSugg(S.sugg.tage.map(x=>x.tag));
+  if(a==="dropsugg"){const wasA=S.sugg&&S.sugg.auftrag;S.sugg=null;if(wasA&&S.auftrag)await S.db.doc("auftraege/"+S.week).update({status:"verworfen"});return render()}
+  if(a==="auftrag"){await S.db.doc("auftraege/"+S.week).set({typ:"wochenvorschlag",woche:S.week,status:"offen",erstellt:new Date().toISOString(),von:window.famWer?window.famWer():""});setStatus("Auftrag an Claude gesendet");return}
+  if(a==="logout"){if(window.famLogout)return window.famLogout();return}
+  if(a==="newg")return dlgGericht(null);
+  if(a==="newp")return dlgPerson(null);
+  if(a==="bonmanual")return dlgBon({markt:"",datum:new Date().toISOString().slice(0,10),summe:"",posten:[]});
+  if(a==="cleardone"){for(const x of S.einkauf.filter(x=>x.erledigt))await S.db.collection("einkauf").doc(x.id).delete();return}
+  if(a==="fromplan"){const have=new Set(S.einkauf.filter(x=>!x.erledigt).map(x=>x.text.toLowerCase()));let n=0;
+    for(const [k] of DAYS){const g=gById((S.plan?.tage||{})[k]?.gerichtId);if(!g)continue;for(const z of (g.zutaten||"").split("\n").map(s=>s.trim()).filter(Boolean)){if(have.has(z.toLowerCase()))continue;have.add(z.toLowerCase());await S.db.collection("einkauf").add({text:z,erledigt:false,markt:"",erstellt:Date.now(),quelle:g.name});n++}}
+    setStatus(n?n+" Zutaten übernommen":"Keine neuen Zutaten im Plan");return}
+  }catch(err){setStatus(errText(err),true)}
+});
+document.getElementById("view").addEventListener("input",e=>{if(e.target.id==="q"){S.q=e.target.value;const pos=e.target.selectionStart;render();const q=$("#q");q.focus();q.setSelectionRange(pos,pos)}});
+document.getElementById("view").addEventListener("change",async e=>{
+  if(e.target.id==="bonFile"){const f=e.target.files&&e.target.files[0];e.target.value="";if(f)readBon(f);return}
+  if(e.target.dataset.wplan){const w=S.wuensche.find(x=>x.id===e.target.dataset.wplan),day=e.target.value;if(!w||!day)return;
+    const g=S.gerichte.find(g=>g.name.trim().toLowerCase()===w.text.trim().toLowerCase());
+    try{await setDay(day,{gerichtId:g?g.id:"",text:g?"":w.text});await S.db.collection("wuensche").doc(w.id).update({erledigt:true,eingeplant:S.week+"-"+day})}catch(err){setStatus(errText(err),true)}return}
+  const id=e.target.dataset.ek;if(!id)return;try{await S.db.collection("einkauf").doc(id).update({erledigt:e.target.checked})}catch(err){setStatus(errText(err),true)}});
+document.getElementById("view").addEventListener("submit",async e=>{
+  if(e.target.id==="wForm"){e.preventDefault();const t=$("#wT").value.trim();if(!t)return;
+    try{await S.db.collection("wuensche").add({personId:$("#wP").value,text:t,tag:$("#wD").value,erledigt:false,erstellt:Date.now()});$("#wT").value=""}catch(err){setStatus(errText(err),true)}return}
+  if(e.target.id!=="ekForm")return;e.preventDefault();const t=$("#ekText").value.trim();if(!t)return;
+  try{await S.db.collection("einkauf").add({text:t,markt:$("#ekMarkt").value,erledigt:false,erstellt:Date.now()});$("#ekText").value="";$("#ekText").focus()}catch(err){setStatus(errText(err),true)}});
+
+/* ---------- Daten ---------- */
+let unPlan=null,unAng=null,unAuf=null;
+function subPlan(){if(unPlan)unPlan();if(unAng)unAng();if(unAuf)unAuf();S.plan=null;S.angebote=null;S.auftrag=null;if(S.sugg&&S.sugg.auftrag)S.sugg=null;
+  unAuf=S.db.doc("auftraege/"+S.week).onSnapshot(s=>{const a=s.exists?s.data():null;S.auftrag=a;
+    if(a&&a.status==="erledigt"&&a.ergebnis&&Array.isArray(a.ergebnis.tage)&&(!S.sugg||S.sugg.auftrag)){
+      const tage=a.ergebnis.tage.filter(t=>t&&DAYS.some(d=>d[0]===t.tag)).map(t=>({tag:t.tag,gerichtId:gById(t.gerichtId)?t.gerichtId:"",idee:String(t.idee||""),warum:String(t.warum||"")}));
+      S.sugg=tage.length?{tage,hinweis:String(a.ergebnis.hinweis||""),auftrag:true}:null}
+    else if(S.sugg&&S.sugg.auftrag&&(!a||a.status!=="erledigt"))S.sugg=null;
+    render()},onErr);
+  unPlan=S.db.doc("plan/"+S.week).onSnapshot(s=>{S.plan=s.exists?s.data():null;render()},onErr);
+  unAng=S.db.doc("angebote/"+S.week).onSnapshot(s=>{S.angebote=s.exists?s.data():null;render()},onErr)}
+function onErr(e){setStatus(e&&e.code==="revoked"?"Zugriff beendet":"Verbindung gestört",true)}
+function toArr(snap){return snap.docs.map(d=>({id:d.id,...d.data()}))}
+
+window.startApp=(async()=>{
+  try{S.tab=localStorage.getItem("tab")||"woche"}catch{}
+  render();
+  const c=window.claude;
+  if(!c||!c.use){S.loaded=true;setStatus("Offline-Vorschau",true);return render()}
+  const [db,user,sample,desktop]=await Promise.all([c.use("db"),c.use("user"),c.use("sample"),c.use("desktop")]);
+  S.loaded=true;S.db=db;S.user=user;S.sample=sample;
+  try{S.sampleImg=!!(sample&&sample.limits&&(await sample.limits()).images)}catch{}
+  if(!db){setStatus("Keine Datenbank",true);return render()}
+  try{const w=user&&user.can?await user.can("data.write"):null;if(w===false){S.readOnly=true;setStatus("Nur Lesezugriff")}}catch{}
+  try{if(desktop&&desktop.install&&await desktop.install.state()==="available"){const b=$("#installBtn");b.hidden=false;b.onclick=()=>desktop.install.request().catch(()=>{})}}catch{}
+  const timer=setTimeout(()=>setStatus("Daten noch nicht erreichbar …",true),10000);
+  let first=true;const ok=s=>{if(first&&!s.metadata.fromCache){first=false;clearTimeout(timer);if(!S.readOnly)setStatus("Synchron")}};
+  db.collection("personen").orderBy("reihenfolge").onSnapshot(s=>{S.personen=toArr(s);ok(s);render()},onErr);
+  db.collection("gerichte").orderBy("name").onSnapshot(s=>{S.gerichte=toArr(s);ok(s);render()},onErr);
+  db.collection("einkauf").orderBy("erstellt").onSnapshot(s=>{S.einkauf=toArr(s);render()},onErr);
+  db.collection("wuensche").orderBy("erstellt").onSnapshot(s=>{S.wuensche=toArr(s);render()},onErr);
+  db.collection("ausgaben").orderBy("datum","desc").limit(400).onSnapshot(s=>{S.ausgaben=toArr(s);render()},onErr);
+  db.doc("info/vorschlag").onSnapshot(s=>{S.vorschlag=s.exists?s.data():null;render()},onErr);
+  subPlan();render();
+});
+}
+</script>
+</body>
+</html>
