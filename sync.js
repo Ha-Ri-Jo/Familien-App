@@ -157,6 +157,8 @@ async function afterLogin(){
 }
 async function logout(){await sb.auth.signOut().catch(()=>{});["fam-member","fam-cache","fam-outbox"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});location.reload()}
 window.famLogout=logout;
+window.famExport=()=>{const rows=[...Store.map.values()];const blob=new Blob([JSON.stringify({app:"Hausch · Essen",stand:new Date().toISOString(),anzahl:rows.length,daten:rows},null,1)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="familien-app-sicherung-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)};
 window.famWer=()=>{try{return localStorage.getItem("fam-member")||""}catch(e){return ""}};
 
 function startApp(){
