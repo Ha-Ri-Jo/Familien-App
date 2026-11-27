@@ -133,6 +133,7 @@ body.locked{overflow:hidden}
 
 <script src="supabase.js"></script>
 <script src="sync.js"></script>
+<script src="bon.js"></script>
 <script>
 {
 const DAYS=[["mo","Montag"],["di","Dienstag"],["mi","Mittwoch"],["do","Donnerstag"],["fr","Freitag"],["sa","Samstag"],["so","Sonntag"]];
@@ -244,9 +245,11 @@ function viewAusgaben(){
    <div class="bal"><div class="meter"><span class="mute">Dieser Monat</span><br><b>${euro(sum(c))}</b> <span class="mute">${c.length} Belege</span><small>Vormonat: ${euro(sum(p))}</small></div>
    <div class="meter${sc!=null&&sc>15?" warn":""}"><span class="mute">Anteil Süßes, Snacks, Softdrinks</span><br><b>${sc==null?"–":sc.toFixed(0)+" %"}</b><div class="bar"><i style="width:${Math.min(100,sc||0)}%"></i></div><small>Vormonat: ${sp==null?"–":sp.toFixed(0)+" %"} · nur aus Kassenbons mit Positionen. Die 15-%-Markierung ist eine Faustregel der App, kein Fachwert.</small></div>
    <div class="meter"><span class="mute">Nach Markt (Monat)</span>${Object.entries(byMarkt).map(([k,v])=>`<div class="row" style="justify-content:space-between"><span>${esc(k)}</span><b style="font-size:16px">${euro(v)}</b></div>`).join("")||"<small>–</small>"}</div></div>
-   <div class="row" style="margin-top:10px">${S.sampleImg?`<label class="btn pri" style="margin:0;display:inline-flex;align-items:center;cursor:pointer;color:#fff;background:var(--red);border-color:var(--red)">Kassenbon fotografieren<input type="file" id="bonFile" accept="image/*" capture="environment" hidden></label>`:""}<button data-act="bonmanual">Betrag von Hand</button></div>${S.sampleImg?"":`<p class="mute" style="margin-top:6px">Kassenbon-Foto: im Claude-Chat schicken mit „Trag diesen Bon in die Familien-App ein“.</p>`}
-   ${S.bon?.loading?`<div class="note" style="margin-top:10px">Claude liest den Kassenbon …</div>`:""}${S.bon?.error?`<div class="note r" style="margin-top:10px">${esc(S.bon.error)}</div>`:""}
-   ${last.length?`<div class="list" style="margin-top:10px">${last.map(a=>`<div class="item"><div class="grow"><span class="t">${esc(a.markt||"?")}</span> <span class="mute">${esc(String(a.datum||"").split("-").reverse().join("."))}${(a.posten||[]).length?` · ${a.posten.length} Positionen`:""}</span></div><b style="white-space:nowrap">${euro(a.summe)}</b><button class="ghost" data-delbon="${esc(a.id)}" aria-label="Beleg löschen">×</button></div>`).join("")}</div>`:""}`;
+   <div class="row" style="margin-top:10px">${S.sampleImg||window.famBon?`<label class="btn pri" style="margin:0;display:inline-flex;align-items:center;cursor:pointer;color:#fff;background:var(--red);border-color:var(--red)">Kassenbon fotografieren<input type="file" id="bonFile" accept="image/*"${S.sampleImg?' capture="environment"':""} hidden></label>`:""}${!S.sampleImg&&window.famBon?`<button data-act="bontext">Bon-Text einfügen</button>`:""}<button data-act="bonmanual">Betrag von Hand</button></div>
+   ${S.bonQ?`<div class="note" style="margin-top:10px">${S.bonQ===1?"1 Kassenbon ist":S.bonQ+" Kassenbons sind"} auf diesem Gerät gespeichert und noch nicht erfasst. <button data-act="bonrun" style="margin-top:8px">Jetzt auswerten</button></div>`:""}
+   ${!S.sampleImg&&window.famBon?`<p class="mute" style="margin-top:6px">Das Foto wird auf dem Handy gelesen, Summe, Markt und Datum werden vorgeschlagen. Positionen und Kategorien ordnet Claude beim nächsten Lauf zu. Alternative am iPhone: Bon in „Fotos“ öffnen, Text markieren, kopieren und bei „Bon-Text einfügen“ einsetzen.</p>`:""}
+   ${S.bon?.loading?`<div class="note" style="margin-top:10px" id="bonMsg">${esc(S.bon.msg||"Claude liest den Kassenbon …")}</div>`:""}${S.bon?.error?`<div class="note r" style="margin-top:10px">${esc(S.bon.error)}</div>`:""}
+   ${last.length?`<div class="list" style="margin-top:10px">${last.map(a=>`<div class="item"><div class="grow"><span class="t">${esc(a.markt||"?")}</span> <span class="mute">${esc(String(a.datum||"").split("-").reverse().join("."))}${(a.posten||[]).length?` · ${a.posten.length} Positionen`:""}${a.auswerten?" · Claude wertet aus …":""}</span></div><b style="white-space:nowrap">${euro(a.summe)}</b><button class="ghost" data-delbon="${esc(a.id)}" aria-label="Beleg löschen">×</button></div>`).join("")}</div>`:""}`;
 }
 
 function viewSugg(){
@@ -477,6 +480,52 @@ function dlgBon(b){
     await S.db.collection("ausgaben").add({markt:fd.get("markt").trim(),datum:fd.get("datum"),summe,posten:b.posten,kats:k2,erstellt:Date.now()})});
 }
 
+/* ---------- Kassenbon (eigenständige App) ---------- */
+async function refreshBonQ(){if(!window.famBon)return;try{S.bonQ=(await window.famBon.all()).length}catch(e){S.bonQ=0}render()}
+async function queueBon(file){
+  try{const blob=await window.famBon.shrink(file);await window.famBon.put({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),erstellt:new Date().toISOString(),blob});await refreshBonQ();processBons()}
+  catch(e){S.bon={error:"Foto konnte nicht gespeichert werden: "+((e&&e.message)||e)};render()}
+}
+let bonBusy=false;
+async function processBons(){
+  if(bonBusy||!window.famBon)return;bonBusy=true;
+  try{
+    const items=await window.famBon.all();
+    for(const it of items){
+      S.bon={loading:true,msg:"Text auf dem Bon wird erkannt … (beim ersten Mal lädt die Texterkennung, ca. 15 MB)"};render();
+      let text="";
+      try{text=await window.famBon.ocr(it.blob,p=>{const m=document.getElementById("bonMsg");if(m)m.textContent="Text wird erkannt … "+p+" %"})}
+      catch(e){S.bon={error:"Der Bon ist gespeichert. Texterkennung gerade nicht möglich ("+((e&&e.message)||e)+"). Später erneut auf „Jetzt auswerten“ tippen."};render();break}
+      S.bon=null;render();
+      const p=window.famBon.parse(text);
+      const ergebnis=await dlgBonText({markt:p.markt,datum:p.datum||new Date().toISOString().slice(0,10),summe:p.summe==null?"":p.summe,rohtext:text,queueId:it.id});
+      if(ergebnis==="spaeter")break;
+    }
+  }finally{bonBusy=false;refreshBonQ()}
+}
+function dlgBonText(b){
+  return new Promise(resolve=>{
+    let res="spaeter";
+    openDlg(`<h3>Kassenbon erfassen</h3>
+     <div class="row"><div style="flex:1 1 140px"><label for="t-m">Markt</label><input id="t-m" name="markt" required value="${esc(b.markt)}" list="maerkte2"><datalist id="maerkte2"><option>Edeka</option><option>Aldi</option><option>Kaufland</option><option>Lidl</option><option>dm</option></datalist></div>
+     <div style="flex:1 1 140px"><label for="t-d">Datum</label><input id="t-d" name="datum" type="date" required value="${esc(b.datum)}"></div>
+     <div style="flex:1 1 110px"><label for="t-s">Summe €</label><input id="t-s" name="summe" inputmode="decimal" required value="${esc(b.summe===""||b.summe==null?"":Number(b.summe).toFixed(2).replace(".",","))}"></div></div>
+     <label for="t-r">Text vom Bon ${b.rohtext?"(erkannt – bitte Summe prüfen)":"(einfügen)"}</label><textarea id="t-r" name="rohtext" style="min-height:160px;font-size:14px">${esc(b.rohtext)}</textarea>
+     <div class="row" style="margin-top:8px"><button type="button" id="t-parse">Eckdaten aus Text übernehmen</button></div>
+     <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="claude" checked style="width:auto;accent-color:var(--forest)"> Claude ordnet Positionen und Kategorien zu (beim nächsten Lauf)</label>
+     <div class="act">${b.queueId?`<button type="button" class="ghost" id="t-del">Foto verwerfen</button>`:""}<button value="cancel" formnovalidate class="ghost">${b.queueId?"Später":"Abbrechen"}</button><button value="save" class="pri">Speichern</button></div>`,
+    async fd=>{const summe=Number(String(fd.get("summe")).replace(",","."));if(!(summe>0))throw new Error("Summe fehlt");
+      const roh=String(fd.get("rohtext")||"").slice(0,20000);
+      await S.db.collection("ausgaben").add({markt:fd.get("markt").trim(),datum:fd.get("datum"),summe,posten:[],kats:{},rohtext:roh,auswerten:fd.has("claude")&&!!roh.trim(),erstellt:Date.now()});
+      if(b.queueId)await window.famBon.del(b.queueId);
+      res="ok"});
+    const f=$("#dlgForm"),E=n=>f.elements.namedItem(n);
+    $("#t-parse").onclick=()=>{const p=window.famBon.parse(E("rohtext").value);if(p.markt)E("markt").value=p.markt;if(p.datum)E("datum").value=p.datum;if(p.summe!=null)E("summe").value=p.summe.toFixed(2).replace(".",",")};
+    const del=$("#t-del");if(del)del.onclick=async()=>{if(!del.dataset.sure){del.dataset.sure="1";del.textContent="Wirklich verwerfen?";return}await window.famBon.del(b.queueId);res="ok";$("#dlg").close()};
+    $("#dlg").addEventListener("close",()=>resolve(res),{once:true});
+  });
+}
+
 /* ---------- Events ---------- */
 document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(!b)return;S.tab=b.dataset.tab;try{localStorage.setItem("tab",S.tab)}catch{}render();window.scrollTo(0,0)});
 document.getElementById("view").addEventListener("click",async e=>{
@@ -503,6 +552,8 @@ document.getElementById("view").addEventListener("click",async e=>{
   if(a==="export"){if(window.famExport)window.famExport();return}
   if(a==="newg")return dlgGericht(null);
   if(a==="newp")return dlgPerson(null);
+  if(a==="bontext")return dlgBonText({markt:"",datum:new Date().toISOString().slice(0,10),summe:"",rohtext:"",queueId:null});
+  if(a==="bonrun")return processBons();
   if(a==="bonmanual")return dlgBon({markt:"",datum:new Date().toISOString().slice(0,10),summe:"",posten:[]});
   if(a==="cleardone"){for(const x of S.einkauf.filter(x=>x.erledigt))await S.db.collection("einkauf").doc(x.id).delete();return}
   if(a==="fromplan"){const have=new Set(S.einkauf.filter(x=>!x.erledigt).map(x=>x.text.toLowerCase()));let n=0;
@@ -512,7 +563,7 @@ document.getElementById("view").addEventListener("click",async e=>{
 });
 document.getElementById("view").addEventListener("input",e=>{if(e.target.id==="q"){S.q=e.target.value;const pos=e.target.selectionStart;render();const q=$("#q");q.focus();q.setSelectionRange(pos,pos)}});
 document.getElementById("view").addEventListener("change",async e=>{
-  if(e.target.id==="bonFile"){const f=e.target.files&&e.target.files[0];e.target.value="";if(f)readBon(f);return}
+  if(e.target.id==="bonFile"){const f=e.target.files&&e.target.files[0];e.target.value="";if(f){if(S.sample)readBon(f);else queueBon(f)}return}
   if(e.target.dataset.wplan){const w=S.wuensche.find(x=>x.id===e.target.dataset.wplan),day=e.target.value;if(!w||!day)return;
     const g=S.gerichte.find(g=>g.name.trim().toLowerCase()===w.text.trim().toLowerCase());
     try{await setDay(day,{gerichtId:g?g.id:"",text:g?"":w.text});await S.db.collection("wuensche").doc(w.id).update({erledigt:true,eingeplant:S.week+"-"+day})}catch(err){setStatus(errText(err),true)}return}
@@ -556,7 +607,7 @@ window.startApp=(async()=>{
   db.collection("wuensche").orderBy("erstellt").onSnapshot(s=>{S.wuensche=toArr(s);render()},onErr);
   db.collection("ausgaben").orderBy("datum","desc").limit(400).onSnapshot(s=>{S.ausgaben=toArr(s);render()},onErr);
   db.doc("info/vorschlag").onSnapshot(s=>{S.vorschlag=s.exists?s.data():null;render()},onErr);
-  subPlan();render();
+  subPlan();render();refreshBonQ();
 });
 }
 </script>
