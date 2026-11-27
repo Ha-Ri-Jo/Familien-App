@@ -432,7 +432,11 @@ function viewFamilie(){
   const cards=S.personen.map(p=>{const a=age(p);return `<div class="item"><div class="grow"><span class="t">${esc(p.name)}</span> <span class="mute">${a!=null?a+" Jahre":""}${p.rolle==="kind"?" · Kind":""}</span>
    ${p.mag?`<div><b>Mag:</b> ${esc(p.mag)}</div>`:""}${p.magNicht?`<div><b>Mag nicht:</b> ${esc(p.magNicht)}</div>`:""}${p.unvertraeglich?`<div><b>Verträgt nicht / Allergie:</b> ${esc(p.unvertraeglich)}</div>`:""}${p.ziel?`<div><b>Ziel:</b> ${esc(p.ziel)}</div>`:""}${bedarfAktiv(p)?`<div><b>Gerade:</b> ${esc(p.bedarf)}${p.bedarfBis?` <span class="mute">bis ${esc(p.bedarfBis.split("-").reverse().join("."))}</span>`:""}</div>`:""}
    ${!p.mag&&!p.magNicht?`<div class="mute">Noch keine Vorlieben eingetragen.</div>`:""}</div><button data-edit-p="${esc(p.id)}">Bearbeiten</button></div>`}).join("");
-  return `<h2>Wer isst mit</h2><div class="list">${cards||`<p class="mute">Noch niemand angelegt.</p>`}</div><div class="row" style="margin-top:10px"><button data-act="newp">+ Person</button><button class="ghost" data-act="export">Sicherung herunterladen</button><button class="ghost" data-act="logout">Abmelden${window.famWer&&window.famWer()?" ("+esc((S.personen.find(p=>p.id===window.famWer())||{}).name||window.famWer())+")":""}</button></div>
+  const fb=S.famBild&&typeof S.famBild.bild==="string"&&S.famBild.bild.startsWith("data:image/jpeg;base64,")?S.famBild.bild:"";
+  const bildBox=`<section style="margin-top:14px">${fb?`<img src="${fb}" alt="Familienbild" style="display:block;width:100%;max-width:560px;border-radius:26px;box-shadow:var(--shadow)">`:""}
+   <div class="row" style="margin-top:8px"><label class="btn ${fb?"ghost":"pri"}" style="margin:0;display:inline-flex;align-items:center;cursor:pointer">${fb?"Bild ändern":"Familienbild hinzufügen"}<input type="file" id="famBildFile" accept="image/*" hidden></label>${fb?`<button class="ghost" data-act="famBildDel">Bild entfernen</button>`:""}</div>
+   <p class="mute" style="margin-top:6px">Nur nach dem Login sichtbar, für alle in der Familie.</p></section>`;
+  return bildBox+`<h2>Wer isst mit</h2><div class="list">${cards||`<p class="mute">Noch niemand angelegt.</p>`}</div><div class="row" style="margin-top:10px"><button data-act="newp">+ Person</button><button class="ghost" data-act="export">Sicherung herunterladen</button><button class="ghost" data-act="logout">Abmelden${window.famWer&&window.famWer()?" ("+esc((S.personen.find(p=>p.id===window.famWer())||{}).name||window.famWer())+")":""}</button></div>
   <div class="note" style="margin-top:16px">Vorlieben wachsen vor allem über die Bewertungen: Nach dem Essen kurz bei „Gerichte“ für jede Person Nein, Geht oder Lecker antippen. Daraus lernt der Wochenvorschlag.</div>`;
 }
 
@@ -777,6 +781,7 @@ document.getElementById("view").addEventListener("click",async e=>{
   if(a==="takeall")return takeSugg(S.sugg.tage.map(x=>x.tag));
   if(a==="dropsugg"){const wasA=S.sugg&&S.sugg.auftrag;S.sugg=null;if(wasA&&S.auftrag)await S.db.doc("auftraege/"+S.week).update({status:"verworfen"});return render()}
   if(a==="auftrag"){await S.db.doc("auftraege/"+S.week).set({typ:"wochenvorschlag",woche:S.week,status:"offen",erstellt:new Date().toISOString(),von:window.famWer?window.famWer():""});setStatus("Auftrag an Claude gesendet");return}
+  if(a==="famBildDel"){if(!t.dataset.sure){t.dataset.sure="1";t.textContent="Wirklich entfernen?";return}return await S.db.doc("info/familienbild").delete()}
   if(a==="tsave")return await tSave();
   if(a==="tcancel"){if(!t.dataset.sure){t.dataset.sure="1";t.textContent="Wirklich verwerfen?";return}S.sess=null;S.timerEnd=0;tSaveDraft();return render()}
   if(a==="logout"){if(window.famLogout)return window.famLogout();return}
@@ -798,6 +803,10 @@ document.getElementById("view").addEventListener("input",e=>{const sx=e.target.d
   if(e.target.id==="q"){S.q=e.target.value;const pos=e.target.selectionStart;render();const q=$("#q");q.focus();q.setSelectionRange(pos,pos)}});
 document.getElementById("view").addEventListener("change",async e=>{
   if(e.target.dataset.tog){try{await meinSetTag({[e.target.dataset.tog]:e.target.checked})}catch(err){setStatus(errText(err),true)}return}
+  if(e.target.id==="famBildFile"){const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
+    try{setStatus("Bild wird verkleinert …");const bmp=await createImageBitmap(f);const k=Math.min(1,1000/Math.max(bmp.width,bmp.height));const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+      let q=0.82,d=c.toDataURL("image/jpeg",q);while(d.length>350000&&q>0.4){q-=0.1;d=c.toDataURL("image/jpeg",q)}
+      await S.db.doc("info/familienbild").set({bild:d,stand:new Date().toISOString(),von:window.famWer?window.famWer():""});setStatus("Familienbild gespeichert")}catch(err){setStatus("Bild konnte nicht gelesen werden",true)}return}
   if(e.target.id==="bonFile"){const f=e.target.files&&e.target.files[0];e.target.value="";if(f){if(S.sample)readBon(f);else queueBon(f)}return}
   if(e.target.dataset.wplan){const w=S.wuensche.find(x=>x.id===e.target.dataset.wplan),day=e.target.value;if(!w||!day)return;
     const g=S.gerichte.find(g=>g.name.trim().toLowerCase()===w.text.trim().toLowerCase());
@@ -847,6 +856,7 @@ window.startApp=(async()=>{
   db.collection("wuensche").orderBy("erstellt").onSnapshot(s=>{S.wuensche=toArr(s);render()},onErr);
   db.collection("ausgaben").orderBy("datum","desc").limit(400).onSnapshot(s=>{S.ausgaben=toArr(s);render()},onErr);
   db.doc("info/vorschlag").onSnapshot(s=>{S.vorschlag=s.exists?s.data():null;render()},onErr);
+  db.doc("info/familienbild").onSnapshot(s=>{S.famBild=s.exists?s.data():null;render()},onErr);
   db.doc("mein_profil/ziele").onSnapshot(s=>{S.meinZiele=s.exists?s.data():null;render()},onErr);
   db.doc("mein_regeln/standard").onSnapshot(s=>{S.meinRegeln=s.exists?s.data():null;render()},onErr);
   db.collection("mein_gerichte").orderBy("name").onSnapshot(s=>{S.meinGerichte=toArr(s);render()},onErr);
