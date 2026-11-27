@@ -30,6 +30,8 @@ function docSnap(r,id){return {id,exists:!!r,data:()=>r?clone(r.data):undefined,
 function qSnap(rows){const docs=rows.map(r=>docSnap(r,r.id));return {docs,size:docs.length,empty:!docs.length,docChanges:()=>[],metadata:meta()}}
 
 function setSync(t,err){const s=document.getElementById("status");if(s){s.textContent=t;s.className="status"+(err?" err":"")}}
+let UID=null;
+const isPriv=c=>c.startsWith("mein_");
 const isNetErr=e=>!navigator.onLine||/fetch|network|load failed|timeout/i.test(String(e&&(e.message||e)));
 
 let flushing=false;
@@ -38,7 +40,9 @@ async function flush(){
   try{
     while(Outbox.length){
       const op=Outbox[0];let res;
-      try{res=op.op==="set"?await sb.from("docs").upsert({coll:op.coll,id:op.id,data:op.data}):await sb.from("docs").delete().eq("coll",op.coll).eq("id",op.id)}
+      try{
+        if(isPriv(op.coll)){if(!UID)throw new Error("network: keine Sitzung");res=op.op==="set"?await sb.from("privat_docs").upsert({user_id:UID,coll:op.coll,id:op.id,data:op.data},{onConflict:"user_id,coll,id"}):await sb.from("privat_docs").delete().eq("coll",op.coll).eq("id",op.id)}
+        else res=op.op==="set"?await sb.from("docs").upsert({coll:op.coll,id:op.id,data:op.data}):await sb.from("docs").delete().eq("coll",op.coll).eq("id",op.id)}
       catch(e){res={error:e}}
       if(res.error){
         if(isNetErr(res.error)){setSync("Offline – wird nachgesendet",true);break}
@@ -54,6 +58,8 @@ async function write(op){op.data=op.data===undefined?undefined:clone(op.data);ap
 async function loadAll(){
   let all=[],from=0;
   for(;;){const {data,error}=await sb.from("docs").select("coll,id,data").range(from,from+999);if(error)throw error;all=all.concat(data);if(data.length<1000)break;from+=1000}
+  from=0;
+  for(;;){const {data,error}=await sb.from("privat_docs").select("coll,id,data").range(from,from+999);if(error)throw error;all=all.concat(data);if(data.length<1000)break;from+=1000}
   Store.map=new Map(all.map(r=>[K(r.coll,r.id),r]));Outbox.forEach(applyLocal);Store.fromCache=false;emit();
   if(!Outbox.length)setSync("Synchron");
 }
@@ -87,6 +93,11 @@ function startLive(){
   live=sb.channel("docs-live").on("postgres_changes",{event:"*",schema:"public",table:"docs"},p=>{
     if(p.eventType==="DELETE"){if(p.old&&p.old.coll)Store.map.delete(K(p.old.coll,p.old.id))}
     else if(p.new&&p.new.coll){Store.map.set(K(p.new.coll,p.new.id),{coll:p.new.coll,id:p.new.id,data:p.new.data})}
+    emit();
+  }).subscribe();
+  sb.channel("privat-live").on("postgres_changes",{event:"*",schema:"public",table:"privat_docs"},p=>{
+    if(p.eventType==="DELETE"){if(p.old&&p.old.coll&&p.old.user_id===UID)Store.map.delete(K(p.old.coll,p.old.id))}
+    else if(p.new&&p.new.coll&&p.new.user_id===UID){Store.map.set(K(p.new.coll,p.new.id),{coll:p.new.coll,id:p.new.id,data:p.new.data})}
     emit();
   }).subscribe();
 }
@@ -147,7 +158,7 @@ function deutsch(e){const m=String(e&&(e.message||e));
   return "Fehler: "+m;}
 
 async function afterLogin(){
-  const {data:{session}}=await sb.auth.getSession();if(!session)return loginView();
+  const {data:{session}}=await sb.auth.getSession();if(!session)return loginView();UID=session.user.id;
   let member=null;try{member=localStorage.getItem("fam-member")}catch(e){}
   if(member)return startApp();
   const {data,error}=await sb.from("mitglieder").select("person_id").eq("user_id",session.user.id).maybeSingle();
@@ -175,7 +186,7 @@ sb.auth.onAuthStateChange((ev)=>{if(ev==="PASSWORD_RECOVERY")recoveryView();if(e
 async function boot(){
   if(/type=recovery/.test(location.hash))return; // onAuthStateChange zeigt das Formular
   const {data:{session}}=await sb.auth.getSession();
-  if(!session)return loginView();
+  if(!session)return loginView();UID=session.user.id;
   afterLogin().catch(()=>{ // offline mit gespeicherter Sitzung
     let member=null;try{member=localStorage.getItem("fam-member")}catch(e){}
     if(member)startApp();else loginView();});
