@@ -180,7 +180,7 @@ function viewWoche(){
     return `<button type="button" class="day${i===today?" today":""}" data-day="${k}"><span class="d">${n} · ${fmt(dayDate(S.week,i))}</span><span class="m${title?"":" empty"}">${title?esc(title):"+ eintragen"}</span><span class="chips">${chips}</span></button>`}).join("");
   const isNow=today>=0,tk=isNow?DAYS[today][0]:"",te=tage[tk]||{},tg=te.gerichtId&&gById(te.gerichtId);
   const hero=isNow?`<section class="hero"><div class="k">Heute, ${DAYS[today][1]}</div><div class="n">${tg?esc(tg.name):te.text?esc(te.text):"Noch nichts geplant"}</div>
-    <div class="row">${tg?`${tg.dauer?`<span class="chip">${esc(tg.dauer)} min</span>`:""}${tg.eiweiss?`<span class="chip">${esc(PROTEIN[tg.eiweiss]||"")}</span>`:""}<button data-rate-g="${esc(tg.id)}">Wie war's?</button>`:`<button class="acc" data-day="${tk}">Gericht wählen</button>`}</div></section>`:"";
+    <div class="row">${tg?`${tg.dauer?`<span class="chip">${esc(tg.dauer)} min</span>`:""}${tg.eiweiss?`<span class="chip">${esc(PROTEIN[tg.eiweiss]||"")}</span>`:""}<button data-rate-g="${esc(tg.id)}">Wie war's?</button>`:`<button class="acc" data-day="${tk}">Gericht wählen</button>`}</div>${tg&&tg.plus_martin&&window.famWer&&window.famWer()==="martin"?`<div style="margin-top:12px;font-size:14px;opacity:.92"><b>Für dich:</b> ${esc(tg.plus_martin)}</div>`:""}</section>`:"";
   return `${hero}<div class="row" style="margin-top:18px;justify-content:space-between">
     <div class="row"><button class="ghost" data-act="wk-1" aria-label="Vorige Woche">‹</button><h3>KW ${esc(S.week.split("-W")[1])} · ${fmt(dayDate(S.week,0))}–${fmt(dayDate(S.week,6))}</h3><button class="ghost" data-act="wk+1" aria-label="Nächste Woche">›</button></div>
     <div class="row">${S.sample?`<button class="pri" data-act="suggest">Woche vorschlagen</button>`:S.auftrag&&S.auftrag.status==="offen"?`<button class="pri" disabled>Auftrag liegt bei Claude …</button>`:`<button class="pri" data-act="auftrag">Woche von Claude planen lassen</button>`}</div></div>
@@ -501,6 +501,7 @@ function viewMein(){
   const head=`<p class="mute" style="margin-top:14px">Nur für dich sichtbar – auch die Familie sieht diesen Bereich nicht.</p>`;
   if(!z)return head+`<div class="note" style="margin-top:10px">Hier legst du deine persönlichen Ziele, deinen Baukasten (Eiweiß-Anker, KH-Portionen, Fett-Striche) und eigene Gerichte ab. <div class="row" style="margin-top:10px"><button class="pri" data-act="zielEdit">Ziele einrichten</button></div></div>`;
   const t=meinDoc(heute())||{};const a=t.anker||0,k=t.khport||0,f=t.fett||0;const h=new Date().getHours();
+  const tk=DAYS[(new Date().getDay()+6)%7][0],pe=isoWeek(new Date())===S.week&&S.plan&&S.plan.tage?S.plan.tage[tk]:null,abend=pe&&pe.gerichtId?gById(pe.gerichtId):(pe&&pe.text?{name:pe.text}:null);
   const warn=[];
   if(h>=19&&a<(z.anker||4)-1)warn.push(`Noch ${(z.anker||4)-a} Eiweiß-Anker offen. Dein Muster ist eher zu wenig zu essen – z. B. Skyr 355 g oder Magerquark 325 g.`);
   if(f>(z.fett||5))warn.push(`Fett-Striche überschritten (${f}/${z.fett||5}). Typische Treiber: Soßen, Dips, Öl, Käse, Haut.`);
@@ -512,6 +513,7 @@ function viewMein(){
   const tbl=(rows)=>`<div class="list">${rows.map(r=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(r[0])}</span><span class="mute" style="text-align:right">${esc(r[1])} · ${esc(r[2])}</span></div>`).join("")}</div>`;
   const R=S.meinRegeln||{};const li=a=>(Array.isArray(a)?a:[]).map(x=>`<li style="margin:4px 0">${esc(x)}</li>`).join("");
   return head+`
+  ${abend?`<div class="item" style="margin-top:10px"><div class="grow"><span class="mute">Heute Abend</span><div class="t">${esc(abend.name)}</div>${abend.naehr_martin&&window.famWer&&window.famWer()==="martin"?`<div class="mute">Deine Portion: ${esc(abend.naehr_martin.kcal)} kcal · ${esc(abend.naehr_martin.p)} g Eiweiß · ${esc(abend.naehr_martin.f)} g Fett</div>`:""}${abend.plus_martin&&window.famWer&&window.famWer()==="martin"?`<div style="font-size:14px;margin-top:4px"><b>Für dich:</b> ${esc(abend.plus_martin)}</div>`:""}</div></div>`:""}
   <section class="hero" style="margin-top:10px"><div class="k">Heute · Baukasten</div><div class="n" style="font-size:24px">${a>=(z.anker||4)?"Eiweiß-Ziel erreicht":"Noch "+((z.anker||4)-a)+" Eiweiß-Anker"}</div><div class="mute" style="color:var(--forestink);opacity:.8">Ziel ca. ${esc(z.kcal_streng||"")}–${esc(z.kcal_haltbar||"")} kcal · ${esc(z.protein_g||"")} g Eiweiß · Essfenster ${esc(z.essfenster||"")}</div></section>
   <div class="bal" style="margin-top:12px">
    ${counter("Eiweiß-Anker (je ≈ 39 g)","anker",a,z.anker||4,"Wird gezählt, nicht gewogen.")}
