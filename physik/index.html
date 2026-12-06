@@ -102,6 +102,12 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .fig2 .cr{stroke:var(--ink);stroke-width:2}
 /* Aufgaben */
 .task{border-top:1px dashed var(--line);padding:12px 0}
+.trainer{background:var(--soft);border-radius:12px;padding:12px 14px;margin:8px 0 16px}
+.trainer .tq{margin:0 0 8px}
+.jdb{display:flex;flex-wrap:wrap;gap:8px}
+.streak{font-weight:700;margin:6px 0 0}
+details.erk{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card)}
+details.erk summary{font-weight:700;cursor:pointer;min-height:32px}
 .task:first-child{border-top:0}
 .tq{margin:0 0 6px}
 .trow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
@@ -186,8 +192,8 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
     <li data-date="2026-12-03"><div class="day">Do<small>3.12. · 60 min · allein</small></div><div><h3>Schwingungen und Rechnen</h3><p>Mittelpunkt, Umkehrpunkt, Amplitude, Periodendauer T, Frequenz f. Formeln, Einheiten, 8 Rechenaufgaben, Quiz.</p><div class="bar"><i id="bar-do"></i></div><span class="pg" id="prog-do"></span><div class="go"><a class="btn" href="#do">Los geht’s</a></div></div></li>
     <li data-date="2026-12-04"><div class="day">Fr<small>4.12. · ca. 2 h · allein</small></div><div><h3>Schall und Arbeitsweisen</h3><p>Entstehung, Ausbreitung, Schallgeschwindigkeit, Echo, Ton/Klang/Geräusch/Knall, Hören. Dann: innere und äußere Welt, Gesetze finden, Messen, Mittelwert, Diagramm, Protokoll.</p><div class="bar"><i id="bar-fr"></i></div><span class="pg" id="prog-fr"></span><div class="go"><a class="btn" href="#fr">Los geht’s</a></div></div></li>
     <li data-date="2026-12-05"><div class="day">Sa<small>5.12.</small></div><div><h3>Frei</h3><p>Kein Lernen. Wenn du magst: 5 Minuten Lernkarten im Bus.</p></div></li>
-    <li data-date="2026-12-06"><div class="day">So<small>6.12. · mit Papa</small></div><div><h3>Probeklassenarbeit und Korrektur</h3><p>Drei Blöcke à etwa eine Stunde mit Pausen: erklären, Diagramm zeichnen, Probe-KA schreiben, Fehler verbessern.</p><div class="bar"><i id="bar-so"></i></div><span class="pg" id="prog-so"></span><div class="go"><a class="btn" href="#so">Zum Sonntag</a></div></div></li>
-    <li data-date="2026-12-07"><div class="day">Mo<small>7.12. · 60 min · mit Papa</small></div><div><h3>Letzter Check</h3><p>Formelblatt aus dem Kopf, Mini-Test, nur noch die schwierigen Karten, Tasche packen.</p><div class="bar"><i id="bar-mo"></i></div><span class="pg" id="prog-mo"></span><div class="go"><a class="btn" href="#mo">Zum Montag</a></div></div></li>
+    <li data-date="2026-12-06"><div class="day">So<small>6.12. · mit Papa</small></div><div><h3>Probeklassenarbeit und Fehlertraining</h3><p>Erklären, Diagramm, Probe-KA schreiben. Abends: Fehlertraining genau zu den Lücken der Probe-KA (Echo, Je-desto, Erklären, Diagramm).</p><div class="bar"><i id="bar-so"></i></div><span class="pg" id="prog-so"></span><div class="go"><a class="btn" href="#so">Zum Sonntag</a></div></div></li>
+    <li data-date="2026-12-07"><div class="day">Mo<small>7.12. · 60 min · mit Papa</small></div><div><h3>Letzter Check</h3><p>Aufwärmen, Mini-Test 2 zu den Lücken, korrigieren, Kann-ich-Liste, Tasche packen.</p><div class="bar"><i id="bar-mo"></i></div><span class="pg" id="prog-mo"></span><div class="go"><a class="btn" href="#mo">Zum Montag</a></div></div></li>
   </ul>
 
   <div class="blk">
@@ -638,6 +644,49 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
     <div class="go"><button class="btn" data-quiz="F">Quiz: Meine Fehler</button><button class="btn ghost" data-quiz="X">Gemischtes Quiz (20 Fragen)</button></div>
     <p class="small">Abends: 15 Minuten Papier-Lernkarten und „Nochmal“-Karten. Dann Schluss.</p>
   </div>
+
+  <div class="blk" id="fehlertraining">
+    <div class="bh"><span class="min">Block 4 · Abend · ca. 90 min</span><label class="done"><input type="checkbox" class="chk" data-k="so-4">erledigt</label></div>
+    <h3>Fehlertraining nach der Probe-KA</h3>
+    <div class="merke"><b>Was schon sicher sitzt</b>T und f rechnen, Kammerton, Schwingungsbilder (Ton, Klang, Geräusch, Knall), innere und äußere Welt, Beugung, Mittelwert. Darauf kannst du dich am Dienstag verlassen.</div>
+    <p><b>Die Lücken</b> – genau die übst du jetzt, bis sie Routine sind:</p>
+    <ol>
+      <li><b>Schallgeschwindigkeit und Echo</b> (in der Probe-KA leer gelassen)</li>
+      <li><b>Je-desto-Sätze</b> – du hast T und f vertauscht</li>
+      <li><b>Erklären mit „weil“</b> (Schall entsteht, Weltall, Messfehler, genauer messen)</li>
+      <li><b>Diagramm</b> – Achsen, Beschriftung, Skala, glatte Ausgleichskurve</li>
+      <li><b>Einheiten</b> an jedem Ergebnis</li>
+    </ol>
+    <p><b>Ablauf:</b> 15 min Berichtigung der Probe-KA (Aufgaben 2, 6, 7, 8, 9 neu schreiben) → Fehlertraining-Blatt Stationen 1–3 → Pause → Stationen 4–5. Die Trainer unten geben dir immer neue Aufgaben: Mach jeden, bis die Serie voll ist.</p>
+
+    <h4>Trainer 1: Schall und Echo · Ziel: 5 richtig in Folge</h4>
+    <div class="merke"><b>Merke</b>v = 340 m/s → In 1 Sekunde legt der Schall 340 m zurück.<br>s = v · t &nbsp;|&nbsp; t = s : v<br><b>Echo: hin UND zurück</b> → erst s = v · t, dann durch 2.<br>Nie leer lassen: geg. / ges. / Formel bringt schon Punkte.</div>
+    <div class="trainer" data-trainer="echo"></div>
+
+    <h4>Trainer 2: Je-desto-Blitz · Ziel: 10 richtig in Folge</h4>
+    <div class="merke"><b>Nicht verwechseln</b><b style="display:inline;font:inherit;font-weight:700">f</b> = wie <b style="display:inline;font:inherit;font-weight:700">oft</b> pro Sekunde (Hz) · <b style="display:inline;font:inherit;font-weight:700">T</b> = wie <b style="display:inline;font:inherit;font-weight:700">lange</b> eine Schwingung dauert (s).<br>Hoch = viele Schwingungen = großes f. Laut = große Amplitude. T und f sind eine Wippe. Langer Faden = großes T. Masse ändert T nicht.</div>
+    <div class="trainer" data-trainer="jd"></div>
+
+    <h4>Trainer 3: Erklären – erst laut sagen, dann aufdecken</h4>
+    <p class="small">Zählt nur, wenn du die <b>fetten</b> Wörter gesagt hast – mit „weil“.</p>
+    <details class="erk"><summary>Wie entsteht Schall? Nenne ein Experiment.</summary><p>Schall entsteht, wenn ein Körper <b>schwingt</b> (Schallquelle). Experiment: Eine angeschlagene <b>Stimmgabel</b> spritzt Wasser weg bzw. stößt einen Tischtennisball weg – das zeigt, dass sie schwingt.</p></details>
+    <details class="erk"><summary>Warum hört man im Weltall keine Explosion?</summary><p>Schall braucht einen <b>Schallträger</b> (Luft, Wasser, feste Stoffe). Die <b>Teilchen</b> geben die Schwingung an ihre Nachbarn weiter. Im Weltall ist <b>Vakuum</b> – keine Teilchen. <b>Deshalb</b> kann der Schall nicht zu uns gelangen. (Die Explosion schwingt – das Problem ist der Weg, nicht die Entstehung.)</p></details>
+    <details class="erk"><summary>Nenne zwei Gründe, warum Messwerte verschieden sind.</summary><p>① <b>Reaktionszeit</b>: Man drückt die Stoppuhr zu früh oder zu spät. ② Man startet und stoppt nicht am <b>gleichen Punkt</b> der Schwingung. (Auch: Pendel unterschiedlich losgelassen, ungenau abgelesen.)</p></details>
+    <details class="erk"><summary>Wie kann man genauer messen? Begründe.</summary><p>Man misst <b>10 Schwingungen</b> und teilt durch 10, <b>weil</b> sich der Start- und Stoppfehler dann auf 10 Schwingungen verteilt. Oder: <b>mehrmals messen und Mittelwert</b> bilden, weil sich zufällige Fehler ausgleichen. Oder: in der <b>Mitte</b> starten/stoppen, weil das Pendel dort am schnellsten ist und man den Zeitpunkt genauer erkennt.</p></details>
+    <details class="erk"><summary>Ein Taucher hört ein Motorboot. Wie kommt der Schall zu ihm?</summary><p>Der Motor <b>schwingt</b> und bringt das Wasser zum Schwingen. Die <b>Wasserteilchen</b> geben die Schwingung an ihre Nachbarn weiter bis zum Ohr. Wasser ist hier der <b>Schallträger</b>.</p></details>
+
+    <h4>Trainer 4: Diagramm-Checkliste</h4>
+    <ol>
+      <li><b>Achsen:</b> was ich <b>einstelle</b> (m, l) → nach <b>rechts</b>; was ich <b>messe</b> (T) → nach <b>oben</b>. Erste Tabellenzeile rechts, zweite oben.</li>
+      <li><b>Beschriftung:</b> „Größe in Einheit“ an jede Achse: <b>m in g</b>, <b>T in s</b>.</li>
+      <li><b>Skala gleichmäßig:</b> gleiche Kästchen = gleiche Schritte. Nichts zusammenquetschen.</li>
+      <li><b>Punkte</b> als Kreuze ×.</li>
+      <li><b>Ausgleichskurve:</b> <b>eine glatte</b> Linie nah an allen Punkten – nicht Punkt für Punkt verbinden, keine Welle. Fast gleiche Höhe → <b>waagerechte Gerade</b>.</li>
+      <li><b>Ergebnissatz:</b> „Je …, desto …“ oder „T hängt nicht von … ab.“</li>
+    </ol>
+    <div class="merke"><b>Deine 5 Regeln für Dienstag</b>1. Zuerst die Aufgaben, die du sicher kannst. 2. Nie etwas leer lassen. 3. „Erkläre“ = ganzer Satz mit „weil“. 4. Echo: erst v · t, dann durch 2. 5. Am Ende jede Einheit prüfen, beim Diagramm die Checkliste.</div>
+    <p class="small">Vor dem Schlafen: die 5 Regeln und die 5 Erklärsätze einmal laut. Dann Schluss.</p>
+  </div>
 </section>
 
 <!-- ================= MONTAG ================= -->
@@ -645,34 +694,45 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
   <h2>Montag: der letzte Check</h2>
   <div class="blk">
     <div class="bh"><span class="min">10 min</span><label class="done"><input type="checkbox" class="chk" data-k="mo-1">erledigt</label></div>
-    <h3>Formelblatt aus dem Kopf</h3>
-    <p>Schreib auf ein leeres Blatt, ohne nachzuschauen:</p>
-    <ul><li>T = t / n, f = n / t, f = 1 / T, v = s / t – mit allen Einheiten</li><li>1 s = 1000 ms, 1 kHz = 1000 Hz, 1 Hz = 1/s</li><li>Mittelpunkt, Umkehrpunkt, Amplitude, Periode – mit kleiner Skizze</li><li>Laut ↔ Amplitude, hoch ↔ Frequenz</li><li>340 m/s, Hörbereich 16 Hz – 20 000 Hz, Echo: Strecke halbieren</li><li>Protokoll: Vorbereitung – Durchführung – Auswertung</li></ul>
-    <p>Dann mit dem Formelkasten im Heft vergleichen. Was fehlt, rot ergänzen.</p>
+    <h3>Aufwärmen</h3>
+    <ul><li>Formeln aus dem Kopf aufschreiben: T = t : n, f = n : t, f = 1 : T, s = v · t, t = s : v – mit Einheiten. 340 m/s. Echo: durch 2.</li>
+    <li>Je-desto-Blitz, bis 10 in Folge richtig sind:</li></ul>
+    <div class="trainer" data-trainer="jd"></div>
   </div>
   <div class="blk">
-    <div class="bh"><span class="min">20 min</span><label class="done"><input type="checkbox" class="chk" data-k="mo-2">erledigt</label></div>
-    <h3>Mini-Test (22 Punkte)</h3>
+    <div class="bh"><span class="min">25 min</span><label class="done"><input type="checkbox" class="chk" data-k="mo-2">erledigt</label></div>
+    <h3>Mini-Test 2 (26 Punkte)</h3>
+    <p class="small">Auf Papier (ausgedruckt) oder hier lesen und auf Karopapier lösen. Fang mit 1 und 2 an – die kannst du.</p>
     <div class="ka">
-      <p><b>1</b> Ein Ton hat f = 2000 Hz. Berechne T in ms. <span class="pts">2 P</span></p>
-      <p><b>2</b> Ein Pendel macht 8 Schwingungen in 14 s. Berechne T und f. <span class="pts">4 P</span></p>
-      <p><b>3</b> Beide Bilder haben denselben Zeitmaßstab. Welcher Ton ist lauter, welcher höher? Begründe. <span class="pts">2 P</span></p>
-      <div class="two"><div class="snd"><h4>X</h4><span data-mini="sin" data-amp="0.35" data-cyc="7"></span></div><div class="snd"><h4>Y</h4><span data-mini="sin" data-amp="0.9" data-cyc="2.5"></span></div></div>
-      <p><b>4</b> Berechne den Mittelwert: 1,23 s; 1,31 s; 1,27 s. <span class="pts">2 P</span></p>
-      <p><b>5</b> Boomwhacker (Beispielwerte): 30 cm → 570 Hz; 45 cm → 380 Hz; 60 cm → 290 Hz. Formuliere einen Je-desto-Satz. <span class="pts">2 P</span></p>
-      <p><b>6</b> Echolot: Das Signal kommt nach 2 s zurück. Schall in Wasser: v = 1500 m/s. Wie tief ist das Meer? <span class="pts">3 P</span></p>
-      <p><b>7</b> Innere oder äußere Welt? „Die Stoppuhr zeigt 15,45 s.“ – „Physik macht heute Spaß.“ <span class="pts">2 P</span></p>
-      <p><b>8</b> Nenne die drei Teile eines Versuchsprotokolls und je ein Beispiel, was hineingehört. <span class="pts">3 P</span></p>
-      <p><b>9</b> Was ist falsch? Tabellenkopf „Masse | Zeit“, in den Zellen „50 g | 1,62 s“. Im Diagramm steht die Masse nach oben, die Zeit nach rechts. <span class="pts">2 P</span></p>
+      <p><b>1</b> Ein Ton hat f = 500 Hz. Berechne T in ms. <span class="pts">2 P</span></p>
+      <p><b>2</b> Ein Pendel macht 15 Schwingungen in 24 s. Berechne T und f. <span class="pts">3 P</span></p>
+      <p><b>3</b> Ergänze: a) Je höher der Ton, desto … die Frequenz. b) Je länger der Faden, desto … die Periodendauer. c) Je kleiner die Frequenz, desto … die Periodendauer. d) Je leiser der Ton, desto … die Amplitude. <span class="pts">4 P</span></p>
+      <p><b>4</b> Den Donner hörst du 5 s nach dem Blitz. Wie weit ist das Gewitter entfernt? (v = 340 m/s) <span class="pts">2 P</span></p>
+      <p><b>5</b> Du rufst in einer Schlucht. Das Echo hörst du nach 1,5 s. Wie weit ist die Felswand entfernt? <span class="pts">3 P</span></p>
+      <p><b>6</b> Erkläre, wie Schall entsteht. Nenne ein Experiment, das es zeigt. <span class="pts">2 P</span></p>
+      <p><b>7</b> Erkläre, warum man eine Explosion im Weltall nicht hört. <span class="pts">2 P</span></p>
+      <p><b>8</b> Bei einer Pendelmessung sind die Werte verschieden. Nenne zwei Gründe. <span class="pts">2 P</span></p>
+      <p><b>9</b> Wie kann man die Periodendauer genauer messen? Begründe. <span class="pts">2 P</span></p>
+      <p><b>10</b> Tom hat die Messwerte (m in g: 50, 100, 150, 200; T in s: 1,62; 1,60; 1,63; 1,61) so gezeichnet. Finde vier Fehler. <span class="pts">4 P</span></p>
+      <svg viewBox="0 0 300 200" style="width:100%;max-width:360px;display:block;margin:8px 0" role="img" aria-label="Toms Diagramm mit Fehlern">
+<g stroke="currentColor" fill="none" stroke-width="1.6"><line x1="40" y1="170" x2="280" y2="170"/><line x1="40" y1="170" x2="40" y2="20"/>
+<line x1="80" y1="167" x2="80" y2="173"/><line x1="130" y1="167" x2="130" y2="173"/><line x1="180" y1="167" x2="180" y2="173"/><line x1="230" y1="167" x2="230" y2="173"/>
+<line x1="37" y1="140" x2="43" y2="140"/><line x1="37" y1="118" x2="43" y2="118"/><line x1="37" y1="60" x2="43" y2="60"/><line x1="37" y1="42" x2="43" y2="42"/>
+<path d="M180 140 L80 118 L230 60 L130 42"/>
+<path d="M176 136 l8 8 M184 136 l-8 8 M76 114 l8 8 M84 114 l-8 8 M226 56 l8 8 M234 56 l-8 8 M126 38 l8 8 M134 38 l-8 8"/></g>
+<g fill="currentColor" font-size="12"><text x="80" y="186" text-anchor="middle">1,60</text><text x="130" y="186" text-anchor="middle">1,61</text><text x="180" y="186" text-anchor="middle">1,62</text><text x="230" y="186" text-anchor="middle">1,63</text>
+<text x="33" y="144" text-anchor="end">50</text><text x="33" y="122" text-anchor="end">100</text><text x="33" y="64" text-anchor="end">150</text><text x="33" y="46" text-anchor="end">200</text>
+<text x="280" y="160" text-anchor="end" font-weight="700">T</text><text x="48" y="24" font-weight="700">m</text></g></svg>
     </div>
   </div>
   <div class="blk">
     <div class="bh"><span class="min">15 min</span><label class="done"><input type="checkbox" class="chk" data-k="mo-3">erledigt</label></div>
-    <h3>Korrigieren und „Nochmal“-Karten</h3>
-    <p>Papa korrigiert. Fehler → Fehlerschleife wie am Sonntag. Dann nur noch die schwierigen Karten.</p>
-    <div class="go"><button class="btn" data-deck="again">Nochmal-Karten</button><button class="btn ghost" data-quiz="F">Meine Fehler</button></div>
+    <h3>Korrigieren und sofort nochmal</h3>
+    <p>Papa korrigiert mit der Lösung. Jeder Fehler → die passende Station im Fehlertraining (nur diese Übung) oder der passende Trainer.</p>
+    <div class="go"><a class="btn" href="#so">Zu den Trainern (Sonntag, Block 4)</a><button class="btn ghost" data-deck="again">Nochmal-Karten</button></div>
   </div>
   <div class="blk">
+
     <div class="bh"><span class="min">10 min</span><label class="done"><input type="checkbox" class="chk" data-k="mo-4">erledigt</label></div>
     <h3>Kann ich das? (Checkliste aus dem Buch, S. 37)</h3>
     <ul>
@@ -825,18 +885,20 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
     </div>
 
     <div class="blk">
-      <h3>Lösungen Mini-Test Montag (22 P)</h3>
+      <h3>Lösungen Mini-Test 2 Montag (26 P)</h3>
       <ol>
-        <li>T = 1/f = 1/2000 s = 0,0005 s = <b>0,5 ms</b> (2)</li>
-        <li>T = t/n = 14 s/8 = <b>1,75 s</b>; f = n/t = 8/14 s ≈ <b>0,57 Hz</b> (4)</li>
-        <li>Y lauter – größere Amplitude; X höher – mehr Schwingungen in gleicher Zeit, größere Frequenz (2)</li>
-        <li>(1,23 + 1,31 + 1,27) s : 3 = 3,81 s : 3 = <b>1,27 s</b> (2)</li>
-        <li>Je länger die Röhre, desto kleiner die Frequenz (desto tiefer der Ton). (2)</li>
-        <li>s = v · t = 1500 m/s · 2 s = 3000 m; hin und zurück → Tiefe <b>1500 m</b> (3)</li>
-        <li>äußere – innere (2)</li>
-        <li>Vorbereitung (Titel, Materialliste, Skizze, Beschreibung) – Durchführung (Messwerte, Beobachtungen) – Auswertung (Rechnung, Diagramm, Ergebnis) (3)</li>
-        <li>Einheiten gehören in den Tabellenkopf („m in g“, „T in s“), in die Zellen nur Zahlen; Achsen vertauscht – Masse nach rechts, T nach oben (2)</li>
+        <li>T = 1/f = 1/500 s = 0,002 s = <b>2 ms</b> (2)</li>
+        <li>T = t/n = 24 s/15 = <b>1,6 s</b>; f = n/t = 15/24 s ≈ <b>0,63 Hz</b> (3) – Einheit fehlt: 0,5 Abzug</li>
+        <li>a) größer b) größer c) größer d) kleiner (4)</li>
+        <li>s = v · t = 340 m/s · 5 s = <b>1700 m</b> (2)</li>
+        <li>s = 340 m/s · 1,5 s = 510 m; hin und zurück → <b>255 m</b> (3)</li>
+        <li>Ein Körper schwingt (Schallquelle); Stimmgabel spritzt Wasser / stößt Ball weg (2)</li>
+        <li>Schall braucht einen Schallträger (Teilchen geben die Schwingung weiter); im Weltall Vakuum, keine Teilchen (2)</li>
+        <li>Zwei aus: Reaktionszeit; nicht am gleichen Punkt gestartet/gestoppt; unterschiedlich losgelassen; Ablesefehler (2)</li>
+        <li>10 Schwingungen messen und durch 10 teilen, weil sich der Stoppfehler verteilt (Mittelwert oder Stoppen in der Mitte mit Begründung auch richtig) (2)</li>
+        <li>Achsen vertauscht · Einheiten fehlen · m-Skala ungleichmäßig · Punkte verbunden statt Ausgleichsgerade (4)</li>
       </ol>
+      <p class="small">Ab etwa 20 von 26 Punkten sitzen die Lücken aus der Probe-KA. Jeder Fehler → passende Station im Fehlertraining noch einmal.</p>
     </div>
   </div>
 </section>
@@ -1107,7 +1169,64 @@ function openPapa(){$('#pgate').hidden=true;$('#pin').hidden=false}
 if(ST.get('papa',0))openPapa();
 $('#pform').addEventListener('submit',e=>{e.preventDefault();if($('#pcode').value.trim()==='0812'){ST.set('papa',1);openPapa()}else{$('#pmsg').textContent='Falscher Code.'}});
 
-renderTasks();updProg();buildDeck('all');route();
+
+/* ---------- Fehlertraining-Trainer ---------- */
+const JD=[
+['Je höher der Ton, desto … die Frequenz.','u','Hoch = schnell schwingen = viele Schwingungen pro Sekunde = große Frequenz.'],
+['Je tiefer der Ton, desto … die Frequenz.','d','Tief = langsam schwingen = wenige Schwingungen pro Sekunde.'],
+['Je lauter der Ton, desto … die Amplitude.','u','Laut = weit ausschlagen = große Amplitude.'],
+['Je leiser der Ton, desto … die Amplitude.','d','Leise = wenig ausschlagen.'],
+['Je größer die Periodendauer, desto … die Frequenz.','d','Wippe: f = 1 : T. Dauert eine Schwingung länger, passen weniger in eine Sekunde.'],
+['Je kleiner die Periodendauer, desto … die Frequenz.','u','Wippe: kurze Schwingung → viele pro Sekunde.'],
+['Je größer die Frequenz, desto … die Periodendauer.','d','Wippe: viele Schwingungen pro Sekunde → jede dauert kurz.'],
+['Je kleiner die Frequenz, desto … die Periodendauer.','u','Wippe: wenige Schwingungen pro Sekunde → jede dauert lang.'],
+['Je länger der Faden, desto … die Periodendauer.','u','Lange Schaukel schwingt langsam → T wird größer.'],
+['Je kürzer der Faden, desto … die Periodendauer.','d','Kurzer Faden schwingt schneller → T wird kleiner.'],
+['Je länger der Faden, desto … die Frequenz.','d','Längerer Faden → größeres T → kleineres f.'],
+['Je schwerer die Pendelmasse, desto … die Periodendauer.','=','Die Masse ändert T nicht – genau das zeigte Aufgabe 9 der Probe-KA.'],
+['Je größer die (kleine) Auslenkung, desto … die Periodendauer.','=','Bei kleinen Auslenkungen bleibt T gleich.'],
+['Je größer die Frequenz, desto … der Ton.','u','Große Frequenz = hoher Ton.'],
+['Je größer die Amplitude, desto … der Ton.','u','Große Amplitude = lauter Ton.'],
+['Je länger die Röhre (Boomwhacker), desto … der Ton.','d','Längere Röhre = tieferer Ton = kleinere Frequenz.'],
+['Je kürzer die Saite, desto … der Ton.','u','Kürzere Saite schwingt schneller = höherer Ton.'],
+['Je weiter das Gewitter entfernt ist, desto … die Zeit bis zum Donner.','u','Mehr Weg bei gleicher Geschwindigkeit = mehr Zeit.']];
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const fmt=x=>String(Math.round(x*100)/100).replace('.',',');
+function genEcho(){const k=Math.floor(Math.random()*5);let t,s,d;
+ if(k===0){t=rnd([2,3,4,5,6]);s=340*t;return{q:`Du siehst einen Blitz. Den Donner hörst du ${fmt(t)} s später. Wie weit ist das Gewitter entfernt?`,a:s,u:'m',h:'Kein Echo – der Schall läuft nur einen Weg. Formel: s = v · t.',sol:`s = v · t = 340 m/s · ${fmt(t)} s = <b>${fmt(s)} m</b>`}}
+ if(k===1){t=rnd([2,3,4,5,6]);s=340*t;return{q:`Ein Feuerwerk ist ${fmt(s)} m entfernt. Nach wie vielen Sekunden hörst du den Knall?`,a:t,u:'s',h:'Gesucht ist die Zeit. Halte im Merkdreieck t zu: t = s : v.',sol:`t = s : v = ${fmt(s)} m : 340 m/s = <b>${fmt(t)} s</b>`}}
+ if(k===2){t=rnd([1,1.5,2,2.5,3,4,5]);s=340*t;return{q:`Du rufst gegen eine Felswand. Das Echo hörst du nach ${fmt(t)} s. Wie weit ist die Wand entfernt?`,a:s/2,u:'m',h:'Echo! Der Schall läuft hin UND zurück. Erst s = v · t, dann durch 2.',sol:`s = 340 m/s · ${fmt(t)} s = ${fmt(s)} m (hin und zurück) → ${fmt(s)} m : 2 = <b>${fmt(s/2)} m</b>`}}
+ if(k===3){d=rnd([85,170,340,510,680]);return{q:`Du stehst ${fmt(d)} m vor einer Wand und klatschst. Nach wie vielen Sekunden hörst du das Echo?`,a:2*d/340,u:'s',h:'Echo: Der Weg ist hin UND zurück, also doppelt so lang. Dann t = s : v.',sol:`Weg = 2 · ${fmt(d)} m = ${fmt(2*d)} m; t = ${fmt(2*d)} m : 340 m/s = <b>${fmt(2*d/340)} s</b>`}}
+ t=rnd([1,2,3,4]);s=1500*t;return{q:`Ein Echolot: Der Schall kommt nach ${fmt(t)} s vom Meeresboden zurück. Schall in Wasser: v = 1500 m/s. Wie tief ist das Meer?`,a:s/2,u:'m',h:'Echo! Erst s = v · t mit 1500 m/s, dann durch 2.',sol:`s = 1500 m/s · ${fmt(t)} s = ${fmt(s)} m → ${fmt(s)} m : 2 = <b>${fmt(s/2)} m</b>`}}
+function initEcho(box){let cur,tries=0,st=0;const goal=5;
+ box.innerHTML='<p class="tq"></p><div class="trow"><input inputmode="decimal" aria-label="Ergebnis"><span class="unit"></span><button class="btn sm" data-a="chk">Prüfen</button><button class="link" data-a="sol">Lösung zeigen</button></div><div class="tfb" aria-live="polite"></div><p class="streak"></p>';
+ const q=box.querySelector('.tq'),inp=box.querySelector('input'),un=box.querySelector('.unit'),fb=box.querySelector('.tfb'),sk=box.querySelector('.streak');
+ const show=()=>{sk.textContent=st>=goal?'Serie geschafft: '+st+' richtig in Folge! Weiter üben schadet nicht.':'Richtig in Folge: '+st+' von '+goal};
+ const next=()=>{cur=genEcho();tries=0;q.innerHTML=cur.q;un.textContent=cur.u;inp.value='';fb.className='tfb';fb.innerHTML='';show()};
+ const nextBtn=()=>{fb.innerHTML+='<br><button class="btn sm" data-a="next">Neue Aufgabe</button>'};
+ box.addEventListener('click',e=>{const a=e.target.dataset.a;if(!a)return;
+  if(a==='next'){next();inp.focus();return}
+  if(a==='sol'){st=0;fb.className='tfb bad';fb.innerHTML='<b>Lösungsweg:</b> '+cur.sol+'<br>Schreib ihn ab. Die Serie startet neu.';nextBtn();show();return}
+  const v=num(inp.value);if(v===null){fb.className='tfb bad';fb.innerHTML='Gib eine Zahl ein (Komma ist okay).';return}
+  if(Math.abs(v-cur.a)<=Math.max(0.01,cur.a*0.01)){if(tries===0)st++;fb.className='tfb ok';fb.innerHTML='<b>Richtig!</b> '+cur.sol+' – Antwortsatz und Einheit nicht vergessen.';nextBtn();show()}
+  else{tries++;st=0;fb.className='tfb bad';fb.innerHTML=tries===1?'<b>Noch nicht.</b> Tipp: '+cur.h:'<b>Noch nicht.</b> So geht es: '+cur.sol;if(tries>1)nextBtn();show()}});
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter')box.querySelector('[data-a=chk]').click()});
+ next()}
+function initJD(box){let order=[],cur,st=0,busy=false;const goal=10;
+ box.innerHTML='<p class="tq"></p><div class="jdb"><button class="btn sm" data-j="u">↑ größer / höher / lauter</button><button class="btn sm" data-j="d">↓ kleiner / tiefer / leiser</button><button class="btn sm" data-j="=">= bleibt gleich</button></div><div class="tfb" aria-live="polite"></div><p class="streak"></p>';
+ const q=box.querySelector('.tq'),fb=box.querySelector('.tfb'),sk=box.querySelector('.streak');
+ const show=()=>{sk.textContent=st>=goal?'Serie geschafft: '+st+' richtig in Folge!':'Richtig in Folge: '+st+' von '+goal};
+ const word=(it)=>{const t=it[0];if(it[1]==='=')return 'bleibt gleich';const ton=/der Ton\.$/.test(t);if(ton){if(/Amplitude, desto/.test(t))return it[1]==='u'?'lauter':'leiser';return it[1]==='u'?'höher':'tiefer'}return it[1]==='u'?'größer':'kleiner'};
+ const next=()=>{if(!order.length)order=JD.map((_,i)=>i).sort(()=>Math.random()-.5);cur=JD[order.shift()];q.innerHTML=cur[0];fb.className='tfb';fb.innerHTML='';show()};
+ box.addEventListener('click',e=>{const j=e.target.dataset.j;if(!j||busy)return;busy=true;
+  const full=cur[0].replace('…','<b>'+word(cur)+'</b>');
+  if(j===cur[1]){st++;fb.className='tfb ok';fb.innerHTML='<b>Richtig.</b> '+full}
+  else{st=0;fb.className='tfb bad';fb.innerHTML='<b>Nein.</b> '+full+'<br>'+cur[2]+'<br><i>Kommt gleich nochmal.</i>';order.splice(Math.min(3,order.length),0,JD.indexOf(cur))}
+  show();setTimeout(()=>{busy=false;next()},j===cur[1]?1200:3500)});
+ next()}
+function initTrainers(){$$('.trainer').forEach(b=>{if(b.dataset.trainer==='echo')initEcho(b);if(b.dataset.trainer==='jd')initJD(b)})}
+
+renderTasks();initTrainers();updProg();buildDeck('all');route();
 }
 </script>
 </body>
