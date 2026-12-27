@@ -32,6 +32,10 @@ function qSnap(rows){const docs=rows.map(r=>docSnap(r,r.id));return {docs,size:d
 function setSync(t,err){const s=document.getElementById("status");if(s){s.textContent=t;s.className="status"+(err?" err":"")}}
 let UID=null;
 const isPriv=c=>c.startsWith("mein_");
+let writeSeq=0,retryT=null;
+// Nur echte Ablehnungen (z. B. fehlende Rechte) sind endgültig. Serverfehler, Pausen, abgelaufene Anmeldung und Zeitüberschreitungen werden später erneut gesendet.
+const endgueltig=st=>st>=400&&st<500&&![401,408,425,429].includes(st);
+function spaeterErneut(){clearTimeout(retryT);retryT=setTimeout(()=>{if(window.famStarted)flush()},30000)}
 const isNetErr=e=>!navigator.onLine||/fetch|network|load failed|timeout/i.test(String(e&&(e.message||e)));
 
 let flushing=false;
@@ -45,7 +49,8 @@ async function flush(){
         else res=op.op==="set"?await sb.from("docs").upsert({coll:op.coll,id:op.id,data:op.data}):await sb.from("docs").delete().eq("coll",op.coll).eq("id",op.id)}
       catch(e){res={error:e}}
       if(res.error){
-        if(isNetErr(res.error)){setSync("Offline – wird nachgesendet",true);break}
+        if(isNetErr(res.error)){setSync("Offline – wird nachgesendet",true);spaeterErneut();break}
+        if(!endgueltig(res.status)){if(res.status===401)sb.auth.refreshSession().catch(()=>{});setSync("Server nicht erreichbar – wird nachgesendet",true);spaeterErneut();break}
         Outbox.shift();saveOutbox();setSync("Nicht gespeichert: "+(res.error.message||res.error),true);await loadAll().catch(()=>{});continue;
       }
       Outbox.shift();saveOutbox();
@@ -53,13 +58,14 @@ async function flush(){
     if(!Outbox.length&&!Store.fromCache)setSync("Synchron");
   }finally{flushing=false}
 }
-async function write(op){op.data=op.data===undefined?undefined:clone(op.data);applyLocal(op);emit();Outbox.push(op);saveOutbox();flush()}
+async function write(op){op.data=op.data===undefined?undefined:clone(op.data);writeSeq++;applyLocal(op);emit();Outbox.push(op);saveOutbox();flush()}
 
 async function loadAll(){
-  let all=[],from=0;
+  const seq=writeSeq;let all=[],from=0;
   for(;;){const {data,error}=await sb.from("docs").select("coll,id,data").range(from,from+999);if(error)throw error;all=all.concat(data);if(data.length<1000)break;from+=1000}
   from=0;
   for(;;){const {data,error}=await sb.from("privat_docs").select("coll,id,data").range(from,from+999);if(error)throw error;all=all.concat(data);if(data.length<1000)break;from+=1000}
+  if(seq!==writeSeq)return loadAll(); // während des Ladens wurde etwas eingetragen: Stand ist veraltet, neu laden
   Store.map=new Map(all.map(r=>[K(r.coll,r.id),r]));Outbox.forEach(applyLocal);Store.fromCache=false;emit();
   if(!Outbox.length)setSync("Synchron");
 }

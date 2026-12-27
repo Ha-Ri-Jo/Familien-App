@@ -144,7 +144,7 @@ const DAYS=[["mo","Montag"],["di","Dienstag"],["mi","Mittwoch"],["do","Donnersta
 const PROTEIN={huelsen:"Hülsenfrüchte",fisch:"Fisch",fleisch:"Fleisch rot",gefluegel:"Geflügel",wurst:"Wurst/verarbeitet",ei:"Ei",milch:"Käse/Milch",tofu:"Tofu & Co.",sonst:"Sonstiges"};
 const KATS=["Obst & Gemüse","Brot & Getreide","Milch & Käse","Fleisch & Wurst","Fisch","Hülsenfrüchte & Nüsse","Fertiggerichte","Süßes & Snacks","Softdrinks & Säfte","Alkohol","Getränke sonst","Drogerie & Haushalt","Sonstiges"];
 const euro=n=>(Number(n)||0).toLocaleString("de-DE",{style:"currency",currency:"EUR"});
-const TAGS=["schnell","Klassiker","vegetarisch","Kinderliebling","Gemüse separat","Vorkochen","Saison","Wochenende"];
+const TAGS=["schnell","Klassiker","vegetarisch","Kinderliebling","Gemüse separat","Vorkochen","Saison","Wochenende","Festlich"];
 const VERARB={frisch:"selbst gekocht",teils:"teils Fertigprodukte",fertig:"überwiegend Fertigprodukte"};
 const RATE=[[1,"Nein"],[2,"Geht"],[3,"Lecker"]];
 const S={db:null,user:null,sample:null,sampleImg:false,tab:"woche",week:isoWeek(new Date()),personen:[],gerichte:[],einkauf:[],wuensche:[],ausgaben:[],meinZiele:null,meinRegeln:null,meinGerichte:[],meinProdukte:[],meinTage:[],plan:null,angebote:null,vorschlag:null,sugg:null,bon:null,q:"",tagFilter:"",gView:"unsere",loaded:false,readOnly:false,bereich:"essen",ttab:"heute",tPlan:null,tEinheiten:[],tMess:[],sess:null,timerEnd:0};
@@ -399,23 +399,29 @@ function viewSugg(){
   return `<h2>Vorschlag</h2><div class="list">${rows}</div>${s.hinweis?`<p class="mute">${esc(s.hinweis)}</p>`:""}<div class="row"><button class="pri" data-act="takeall">Alle übernehmen</button><button class="ghost" data-act="dropsugg">Verwerfen</button></div>`;
 }
 
+const istFest=g=>(g.tags||[]).includes("Festlich")&&g.status!=="vorschlag"&&g.status!=="abgelehnt";
+/* Rezept zum Lesen und Mitkochen; bleibt beim Neuzeichnen (z. B. nach dem Entsperren) offen */
+const rezOffen=new Set();
+function rezept(g){if(!g.notiz)return "";const z=String(g.zutaten||"").split("\n").map(x=>x.trim()).filter(Boolean);
+  return `<details data-rez="${esc(g.id)}"${rezOffen.has(g.id)?" open":""} style="margin-top:8px"><summary style="cursor:pointer;font-weight:600;color:var(--green);padding:6px 0">Rezept</summary>${z.length?`<ul style="padding-left:20px;margin:6px 0">${z.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}<div style="white-space:pre-line;margin-top:6px">${esc(g.notiz)}</div></details>`}
 function viewGerichte(){
   const q=S.q.toLowerCase();const isV=g=>g.status==="vorschlag";
-  const pool=S.gerichte.filter(g=>g.status!=="abgelehnt"&&(S.gView==="vorschlaege"?isV(g):!isV(g)));
+  const pool=S.gerichte.filter(g=>g.status!=="abgelehnt"&&(S.gView==="vorschlaege"?isV(g):S.gView==="festlich"?istFest(g):!isV(g)&&!istFest(g)));
   const list=pool.filter(g=>(!q||(g.name+" "+(g.zutaten||"")).toLowerCase().includes(q))&&(!S.tagFilter||(g.tags||[]).includes(S.tagFilter)));
-  const nV=S.gerichte.filter(isV).length,nU=S.gerichte.filter(g=>!isV(g)&&g.status!=="abgelehnt").length;
+  const nV=S.gerichte.filter(isV).length,nF=S.gerichte.filter(istFest).length,nU=S.gerichte.filter(g=>!isV(g)&&g.status!=="abgelehnt").length-nF;
   const items=list.map(g=>{const a=avgRating(g);const v=isV(g);return `<div class="item${v?" vor":""}"><div class="grow">${v?`<span class="chip v" style="margin-bottom:6px;display:inline-block">Vorschlag von Claude</span><br>`:""}<button type="button" class="ghost" style="border:0;padding:0;min-height:0;text-align:left;font-size:17px" data-edit-g="${esc(g.id)}"><span class="t">${esc(g.name)}</span></button>
     <div class="chips" style="margin-top:6px">${g.dauer?`<span class="chip">${esc(g.dauer)} min</span>`:""}${g.eiweiss?`<span class="chip${g.eiweiss==="fisch"||g.eiweiss==="huelsen"?" g":""}">${esc(PROTEIN[g.eiweiss]||"")}</span>`:""}${g.gemuese?`<span class="chip g">Gemüse</span>`:""}${g.verarbeitung==="fertig"?`<span class="chip r">Fertigprodukt</span>`:g.verarbeitung==="teils"?`<span class="chip">teils fertig</span>`:""}${g.salzreich?`<span class="chip r">salzreich</span>`:""}${g.claude_ausfuellen?`<span class="chip g">Claude ergänzt …</span>`:""}${(g.tags||[]).map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div>
     ${g.besser?`<div style="margin-top:8px;font-size:14px"><b>Besser:</b> ${esc(g.besser)}</div>`:""}${g.naehr_martin?`<div class="mute" style="margin-top:6px">Martin-Portion: ${esc(g.naehr_martin.kcal)} kcal · ${esc(g.naehr_martin.p)} g Eiweiß · ${esc(g.naehr_martin.f)} g Fett · ${esc(g.naehr_martin.kh)} g KH</div>`:""}${g.plus_martin?`<div style="margin-top:4px;font-size:14px"><b>Für Martin:</b> ${esc(g.plus_martin)}</div>`:""}
+    ${g.beschreibung&&istFest(g)?`<div class="mute" style="margin-top:6px">${esc(g.beschreibung)}</div>`:""}${rezept(g)}
     ${v?`<div class="row" style="margin-top:10px"><button class="pri" data-acc="${esc(g.id)}">Übernehmen</button><button data-edit-g="${esc(g.id)}">Anpassen</button><button class="ghost" data-rej="${esc(g.id)}">Ablehnen</button></div>`
        :`<div class="mute" style="margin-top:6px">${a?("Bewertung Ø "+a.toFixed(1)+" von 3 · "):""}${Object.keys(g.bewertung||{}).length} von ${S.personen.length} bewertet</div>`}</div>
     ${v?"":`<button data-rate-g="${esc(g.id)}">Bewerten</button>`}</div>`}).join("");
-  return `<div class="row" style="margin-top:14px;justify-content:space-between"><div class="seg" role="group"><button data-gview="unsere" aria-pressed="${S.gView!=="vorschlaege"}">Unsere (${nU})</button><button data-gview="vorschlaege" aria-pressed="${S.gView==="vorschlaege"}">Vorschläge (${nV})</button></div><button class="pri" data-act="newg">+ Gericht</button></div>
+  return `<div class="row" style="margin-top:14px;justify-content:space-between"><div class="seg" role="group"><button data-gview="unsere" aria-pressed="${S.gView!=="vorschlaege"&&S.gView!=="festlich"}">Unsere (${nU})</button><button data-gview="festlich" aria-pressed="${S.gView==="festlich"}">Festlich (${nF})</button><button data-gview="vorschlaege" aria-pressed="${S.gView==="vorschlaege"}">Vorschläge (${nV})</button></div><button class="pri" data-act="newg">+ Gericht</button></div>
    <div class="row" style="margin-top:10px"><input id="q" placeholder="Gericht oder Zutat suchen" value="${esc(S.q)}" style="flex:1 1 220px"></div>
-   <div class="tagpick" style="margin-top:10px">${["",...TAGS].map(t=>`<button class="${S.tagFilter===t?"pri":"ghost"}" data-tagf="${esc(t)}" style="min-height:36px;padding:6px 12px">${t||"Alle"}</button>`).join("")}</div>
+   <div class="tagpick" style="margin-top:10px">${["",...TAGS.filter(t=>t!=="Festlich")].map(t=>`<button class="${S.tagFilter===t?"pri":"ghost"}" data-tagf="${esc(t)}" style="min-height:36px;padding:6px 12px">${t||"Alle"}</button>`).join("")}</div>
    ${S.gView==="vorschlaege"?`<p class="mute" style="margin-top:14px">Rezeptideen von Claude, saisonal und familientauglich. Ausprobieren, dann übernehmen, so anpassen, wie es wirklich gelaufen ist, oder ablehnen. Vorschläge lassen sich auch direkt in der Woche einplanen.</p>`:""}
    <h2>${list.length} ${list.length===1?"Gericht":"Gerichte"}</h2>
-   <div class="list">${items||`<p class="mute">${S.gView==="vorschlaege"?"Keine offenen Vorschläge.":"Noch keine eigenen Gerichte. Tragt ein, was es gab, oder übernehmt Vorschläge."}</p>`}</div>`;
+   <div class="list">${items||`<p class="mute">${S.gView==="vorschlaege"?"Keine offenen Vorschläge.":S.gView==="festlich"?"Noch keine Festgerichte. Beim Gericht das Merkmal „Festlich“ setzen.":"Noch keine eigenen Gerichte. Tragt ein, was es gab, oder übernehmt Vorschläge."}</p>`}</div>`;
 }
 
 function viewEinkauf(){
@@ -542,8 +548,8 @@ function dlgDay(k){
   const e=(S.plan?.tage||{})[k]||{};const n=DAYS.find(d=>d[0]===k)[1];
   const o=g=>`<option value="${esc(g.id)}"${e.gerichtId===g.id?" selected":""}>${esc(g.name)}</option>`;
   const srt=[...S.gerichte].sort((a,b)=>a.name.localeCompare(b.name,"de"));
-  const own=srt.filter(g=>g.status!=="vorschlag"&&g.status!=="abgelehnt").map(o).join(""),vor=srt.filter(g=>g.status==="vorschlag").map(o).join("");
-  const opts=`<optgroup label="Unsere Gerichte">${own}</optgroup>${vor?`<optgroup label="Vorschläge zum Ausprobieren">${vor}</optgroup>`:""}`;
+  const own=srt.filter(g=>g.status!=="vorschlag"&&g.status!=="abgelehnt"&&!istFest(g)).map(o).join(""),fest=srt.filter(istFest).map(o).join(""),vor=srt.filter(g=>g.status==="vorschlag").map(o).join("");
+  const opts=`<optgroup label="Unsere Gerichte">${own}</optgroup>${fest?`<optgroup label="Festlich">${fest}</optgroup>`:""}${vor?`<optgroup label="Vorschläge zum Ausprobieren">${vor}</optgroup>`:""}`;
   openDlg(`<h3>${n}</h3><label for="d-g">Gericht aus der Sammlung</label><select id="d-g" name="g"><option value="">–</option>${opts}</select>
    <label for="d-t">oder Freitext</label><input id="d-t" name="t" value="${esc(e.gerichtId?"":e.text)}" placeholder="z. B. Reste, auswärts, Geburtstag Oma">
    <div class="act"><button type="button" class="ghost" id="clrDay">Leeren</button><button value="cancel" formnovalidate class="ghost">Abbrechen</button><button value="save" class="pri">Speichern</button></div>`,
@@ -799,6 +805,7 @@ document.getElementById("view").addEventListener("click",async e=>{
     setStatus(n?n+" Zutaten übernommen":"Keine neuen Zutaten im Plan");return}
   }catch(err){setStatus(errText(err),true)}
 });
+document.getElementById("view").addEventListener("toggle",e=>{const id=e.target.dataset&&e.target.dataset.rez;if(!id||!e.target.isConnected)return;e.target.open?rezOffen.add(id):rezOffen.delete(id)},true);
 document.getElementById("view").addEventListener("input",e=>{const sx=e.target.dataset.sx;if(sx!==undefined&&S.sess){const [nr,f,i]=sx.split("|");if(nr==="notiz")S.sess.notiz=e.target.value;else{const w=S.sess.werte[nr]||(S.sess.werte[nr]={kg:"",stufe:1,s:[]});if(f==="s"){w.s=w.s||[];w.s[Number(i)]=e.target.value}else w[f]=e.target.value}tSaveDraft();return}
   if(e.target.id==="q"){S.q=e.target.value;const pos=e.target.selectionStart;render();const q=$("#q");q.focus();q.setSelectionRange(pos,pos)}});
 document.getElementById("view").addEventListener("change",async e=>{
@@ -825,6 +832,10 @@ document.getElementById("view").addEventListener("submit",async e=>{
 
 /* ---------- Daten ---------- */
 let unPlan=null,unAng=null,unAuf=null;
+// iOS hält die App tagelang im Speicher: beim Zurückkehren an einem neuen Tag Woche und „Heute“ nachziehen
+let tagZuletzt=isoD(new Date());
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="visible"||!S.db)return;const jetzt=isoD(new Date());if(jetzt===tagZuletzt)return;
+  const alt=isoWeek(new Date(tagZuletzt+"T12:00:00")),neu=isoWeek(new Date());tagZuletzt=jetzt;if(S.week===alt&&neu!==alt){S.week=neu;subPlan()}render()});
 function subPlan(){if(unPlan)unPlan();if(unAng)unAng();if(unAuf)unAuf();S.plan=null;S.angebote=null;S.auftrag=null;if(S.sugg&&S.sugg.auftrag)S.sugg=null;
   unAuf=S.db.doc("auftraege/"+S.week).onSnapshot(s=>{const a=s.exists?s.data():null;S.auftrag=a;
     if(a&&a.status==="erledigt"&&a.ergebnis&&Array.isArray(a.ergebnis.tage)&&(!S.sugg||S.sugg.auftrag)){
