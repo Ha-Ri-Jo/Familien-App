@@ -199,5 +199,15 @@ async function boot(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+// Neue App-Version ohne Neustart laden: beim Zurückkehren prüfen und neu laden, sobald niemand etwas eingibt
+if("serviceWorker" in navigator){
+  const hatte=!!navigator.serviceWorker.controller;let neueVersion=false,reg=null;
+  const frei=()=>{const a=document.activeElement;if(document.querySelector("dialog[open]")||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))return false;
+    if([...document.querySelectorAll("#view input:not([type=date]),#view textarea")].some(e=>e.type!=="checkbox"&&e.value!==e.defaultValue))return false;
+    try{return !localStorage.getItem("fam-sess")}catch(e){return true}};
+  const laden=()=>{if(neueVersion&&frei()){neueVersion=false;location.reload()}};
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!hatte)return;neueVersion=true;laden()});
+  document.addEventListener("visibilitychange",()=>{laden();if(document.visibilityState==="visible"&&reg)reg.update().catch(()=>{})});
+  window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{reg=r}).catch(()=>{}));
+}
 })();
