@@ -152,7 +152,7 @@ const euro=n=>(Number(n)||0).toLocaleString("de-DE",{style:"currency",currency:"
 const TAGS=["schnell","Klassiker","vegetarisch","Kinderliebling","Gemüse separat","Vorkochen","Saison","Wochenende","Festlich"];
 const VERARB={frisch:"selbst gekocht",teils:"teils Fertigprodukte",fertig:"überwiegend Fertigprodukte"};
 const RATE=[[1,"Nein"],[2,"Geht"],[3,"Lecker"]];
-const S={db:null,user:null,sample:null,sampleImg:false,tab:"woche",week:isoWeek(new Date()),personen:[],gerichte:[],einkauf:[],wuensche:[],ausgaben:[],meinZiele:null,meinRegeln:null,meinGerichte:[],meinProdukte:[],meinTage:[],plan:null,tagesplan:null,angebote:null,vorschlag:null,sugg:null,bon:null,q:"",tagFilter:"",gView:"unsere",loaded:false,readOnly:false,bereich:"essen",ttab:"heute",tPlan:null,tEinheiten:[],tMess:[],sess:null,timerEnd:0};
+const S={db:null,user:null,sample:null,sampleImg:false,tab:"woche",week:isoWeek(new Date()),personen:[],gerichte:[],einkauf:[],wuensche:[],ausgaben:[],meinZiele:null,meinRegeln:null,meinGerichte:[],meinProdukte:[],meinTage:[],meinNaehr:[],plaene:{},tagesplaene:{},essTag:"",plan:null,tagesplan:null,angebote:null,vorschlag:null,sugg:null,bon:null,q:"",tagFilter:"",gView:"unsere",loaded:false,readOnly:false,bereich:"essen",ttab:"heute",tPlan:null,tEinheiten:[],tMess:[],sess:null,timerEnd:0};
 const rezOffen=new Set(["mo","di","mi","do","fr","sa","so"].map(k=>"tag-"+k)); // „Ganzer Tag“ ist von Anfang an aufgeklappt
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -350,12 +350,12 @@ function viewWoche(){
   const cards=DAYS.map(([k,n],i)=>{const e=tage[k]||{};const g=e.gerichtId&&gById(e.gerichtId);
     const title=g?g.name:(e.text||"");
     const chips=g?[g.eiweiss&&`<span class="chip ${g.eiweiss==="huelsen"||g.eiweiss==="fisch"?"g":""}">${esc(PROTEIN[g.eiweiss]||"")}</span>`,g.gemuese&&`<span class="chip g">Gemüse</span>`,(g.tags||[]).includes("schnell")&&`<span class="chip r">schnell</span>`].filter(Boolean).join(""):"";
-    return `<button type="button" class="day${i===today?" today":""}" data-day="${k}"><span class="d">${n} · ${fmt(dayDate(S.week,i))}</span><span class="m${title?"":" empty"}">${title?esc(title):"+ eintragen"}</span><span class="chips">${title&&zeitVon(e)==="abend"?`<span class="chip">abends</span>`:""}${chips}</span></button>`}).join("");
+    return `<button type="button" class="day${i===today?" today":""}" ${title?"data-tagv":"data-day"}="${k}"><span class="d">${n} · ${fmt(dayDate(S.week,i))}</span><span class="m${title?"":" empty"}">${title?esc(title):"+ eintragen"}</span><span class="chips">${title&&zeitVon(e)==="abend"?`<span class="chip">abends</span>`:""}${chips}</span>${g&&g.notiz?`<span style="margin-top:auto;font-size:14px;font-weight:700;color:var(--green)">So geht's ›</span>`:""}</button>`}).join("");
   const isNow=today>=0,tk=isNow?DAYS[today][0]:"",te=tage[tk]||{},tg=te.gerichtId&&gById(te.gerichtId);
   const title0=tg||te.text;const hero=isNow?`<section class="hero"><div class="k">Heute, ${DAYS[today][1]}${title0?" · "+ZEIT[planZeit(tk)]:""}</div><div class="n">${tg?esc(tg.name):te.text?esc(te.text):"Noch nichts geplant"}</div>
     <div class="row">${tg?`${tg.dauer?`<span class="chip">${esc(tg.dauer)} min</span>`:""}${tg.eiweiss?`<span class="chip">${esc(PROTEIN[tg.eiweiss]||"")}</span>`:""}<button data-rate-g="${esc(tg.id)}">Wie war's?</button>`:`<button class="acc" data-day="${tk}">Gericht wählen</button>`}</div>${tg&&tg.plus_martin&&!hatTag(tpTag(tk))&&window.famWer&&window.famWer()==="martin"?`<div style="margin-top:12px;font-size:14px;opacity:.92"><b>Für dich:</b> ${esc(tg.plus_martin)}</div>`:""}${hatTag(tpTag(tk))?`<div style="margin-top:12px;font-size:15px;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent);padding-top:6px">${tagZeilen(tpTag(tk),hauptName(tk),planZeit(tk),window.famWer?window.famWer():"")}</div>`:""}${soGehts("heute",tg,tpTag(tk),planZeit(tk))}</section>`:"";
   const nx=isNow&&S.naechste&&S.naechste.status==="erledigt"&&((S.naechste.ergebnis||{}).tage||[]).length?shiftWeek(S.week,1):"";
-  const neu=nx?`<div class="note" id="neuerPlan" style="margin-top:10px"><b>Neuer Wochenplan für KW ${esc(nx.split("-W")[1])}</b><div style="margin:4px 0 10px">Alle Mahlzeiten für ${fmt(dayDate(nx,0))}–${fmt(dayDate(nx,6))} liegen bereit.</div><button class="pri" data-act="wk+1">Plan ansehen</button></div>`:"";
+  const neu=nx?`<div class="note" id="neuerPlan" style="margin-top:10px"><b>Neuer Wochenplan für KW ${esc(nx.split("-W")[1])}</b><div style="margin:4px 0 10px">Alle Mahlzeiten für ${fmt(dayDate(nx,0))}–${fmt(dayDate(nx,6))} liegen bereit.</div><button class="pri" data-act="wk+1">Plan ansehen</button></div>`:isNow&&today===6&&S.naechste&&S.naechste.status==="uebernommen"?`<div class="note" id="naechsterPlan" style="margin-top:10px"><b>Ab morgen gilt der Plan für KW ${esc(shiftWeek(S.week,1).split("-W")[1])}</b><div style="margin-top:8px"><button class="pri" data-act="wk+1">Nächste Woche ansehen</button></div></div>`:"";
   return `${neu}${hero}<div class="row" style="margin-top:18px;justify-content:space-between">
     <div class="row"><button class="ghost" data-act="wk-1" aria-label="Vorige Woche">‹</button><h3>KW ${esc(S.week.split("-W")[1])} · ${fmt(dayDate(S.week,0))}–${fmt(dayDate(S.week,6))}</h3><button class="ghost" data-act="wk+1" aria-label="Nächste Woche">›</button></div>
     <div class="row">${S.sample?`<button class="pri" data-act="suggest">Woche vorschlagen</button>`:S.auftrag&&S.auftrag.status==="offen"?`<button class="pri" disabled>Auftrag liegt bei Claude …</button>`:S.auftrag&&["erledigt","uebernommen"].includes(S.auftrag.status)?"":`<button class="pri" data-act="auftrag">Woche von Claude planen lassen</button>`}</div></div>
@@ -664,6 +664,13 @@ function dlgDay(k,vorschlag){
   $("#d-z").onchange=()=>{$("#d-al").textContent=andereL($("#d-z").value)};
   if(!sv)$("#clrDay").onclick=async()=>{await setDay(k,{gerichtId:"",text:""});$("#dlg").close()};
 }
+/* Tag ansehen: alle Mahlzeiten und das Rezept offen; ändern erst auf Wunsch */
+function dlgTag(k){const e=(S.plan?.tage||{})[k]||{},g=hauptG(k),t=tpTag(k),z=zeitVon(e),i=DAYS.findIndex(d=>d[0]===k),wer=window.famWer?window.famWer():"",so=(t&&t.so)||{};
+  const rest=MAHL.filter(([m])=>m!==z&&so[m]).map(([m,l])=>`<div style="margin-top:8px"><b>${l}:</b> ${esc(so[m])}</div>`).join("");
+  openDlg(`<h3>${DAYS[i][1]} · ${fmt(dayDate(S.week,i))}</h3>${tagZeilen(t||{},hauptName(k),z,wer)}
+   ${g&&g.notiz?`<h3 style="margin-top:18px">So geht's${g.dauer?` · ${esc(g.dauer)} min`:""}</h3>${rezeptText(g)}`:""}${rest?`<h3 style="margin-top:18px">Kurz für die anderen Mahlzeiten</h3>${rest}`:""}
+   <div class="act"><button type="button" class="ghost" id="tagEdit">Ändern</button><button value="cancel" formnovalidate class="pri">Schließen</button></div>`,async()=>{});
+  $("#dlg").scrollTop=0;$("#tagEdit").onclick=()=>{$("#dlg").close();dlgDay(k)}}
 /* Eingetragenen Tag mit einem anderen tauschen; das Kinder-Frühstück (Brotdose) bleibt am Wochentag */
 async function planTausch(a,b,neu,t){const pl={...(S.plan?.tage||{})},leer={gerichtId:"",text:""};const alt=pl[b]||leer,tb=tagSauber(tpTag(b));pl[a]=alt;pl[b]=neu;
   if(hatTag(t)||hatTag(tb))await setTagesplan({[a]:{...tb,frueh:t.frueh},[b]:{...t,frueh:tb.frueh}});
@@ -758,28 +765,94 @@ function counter(label,key,val,ziel,hint){const pct=ziel?Math.min(100,val/ziel*1
   return `<div class="meter${key==="fett"&&val>ziel?" warn":""}"><span class="mute">${label}</span><div class="row" style="justify-content:space-between;margin-top:4px"><b>${val} <span class="mute" style="font-size:16px;font-weight:600">/ ${ziel}</span></b>
   <span class="row"><button data-cnt="${key}" data-d="-1" aria-label="${label} minus" style="min-width:44px">−</button><button class="pri" data-cnt="${key}" data-d="1" aria-label="${label} plus" style="min-width:44px">+</button></span></div>
   <div class="bar"><i style="width:${pct}%"></i></div><small>${hint}</small></div>`}
+/* ---------- Gegessen (privat) ----------
+   mein_naehr/*.werte: geschätzte Nährwerte je Portion {kcal,p,f,kh}, Schlüssel = Gericht-Id oder genauer Text der Mahlzeit bzw. des Zusatzes
+   mein_tag/<Datum>.mahl[mittag|snack|abend]={name,basis,extra,extraText,mitExtra,faktor}, .mehr=[{name,kcal,p,f,kh}] */
+const NW=["kcal","p","f","kh"],ESSM=MAHL.filter(([m])=>m!=="frueh");
+const zahl=v=>{const x=String(v??"").trim().replace(/^(\d{1,3})\.(\d{3})$/,"$1$2").replace(",",".");return /^\d+(\.\d+)?$/.test(x)?Number(x):null};
+const tsd=n=>Math.round(n).toLocaleString("de-DE");
+const naehrVon=k=>{if(!k)return null;for(const d of S.meinNaehr){const v=(d.werte||{})[k];if(v&&zahl(v.kcal)!=null)return v}return null};
+const nPlus=(a,b,f=1)=>{const r={};for(const k of NW)r[k]=(a[k]||0)+((b&&Number(b[k]))||0)*f;return r},N0={kcal:0,p:0,f:0,kh:0};
+const mahlWert=x=>{const f=Number(x.faktor)||1;return nPlus(nPlus(N0,x.basis,f),x.mitExtra?x.extra:null,f)};
+const essSumme=d=>[...ESSM.map(([m])=>((d||{}).mahl||{})[m]).filter(Boolean).map(mahlWert),...((d||{}).mehr||[])].reduce((a,b)=>nPlus(a,b),N0);
+const hatEss=d=>!!d&&(Object.values(d.mahl||{}).some(Boolean)||(d.mehr||[]).length>0);
+const essGanz=d=>!!d&&!!((d.mahl||{}).mittag&&(d.mahl||{}).abend);
+const nText=v=>`ca. ${tsd(v.kcal)} kcal · ${tsd(v.p)} g Eiweiß`;
+const fuerMich=t=>["martin","richelle"].includes(window.famWer?window.famWer():"")?String(t).replace(/\s*Kinder:[^]*$/,"").replace(/Erwachsene:\s*/,""):String(t);
+const essDatum=()=>S.essTag&&S.essTag<heute()?S.essTag:heute();
+const datumPlus=(id,n)=>{const d=new Date(id+"T12:00:00");d.setDate(d.getDate()+n);return isoD(d)};
+/* Was für diesen Tag geplant ist, mit geschätzten Nährwerten */
+function essPlan(id){const d=new Date(id+"T12:00:00"),w=isoWeek(d),k=DAYS[(d.getDay()+6)%7][0],e=((S.plaene[w]||{}).tage||{})[k]||{},t=((S.tagesplaene[w]||{}).tage||{})[k]||{},z=zeitVon(e),g=e.gerichtId&&gById(e.gerichtId),wer=window.famWer?window.famWer():"";
+  return ESSM.map(([m,l])=>{const haupt=m===z,roh=haupt?(g?g.name:e.text||""):(t[m]||"");if(!roh)return null;
+    let basis=naehrVon(haupt&&g?g.id:roh);if(!basis&&haupt&&g&&wer==="martin"&&g.naehr_martin&&zahl(g.naehr_martin.kcal)!=null)basis=Object.fromEntries(NW.map(n=>[n,zahl(g.naehr_martin[n])||0]));
+    const zus=((t.plus||{})[wer]||[]).filter(x=>x.zu===m),ex=zus.map(x=>naehrVon(x.text));
+    return {m,l,name:haupt?roh:fuerMich(roh),basis,extraText:zus.map(x=>x.text).join(", "),extra:zus.length&&ex.every(Boolean)?ex.reduce((a,b)=>nPlus(a,b),N0):null}}).filter(Boolean)}
+async function essSpeichern(fn){const id=essDatum(),s=await S.db.doc("mein_tag/"+id).get(),d=Object.assign({anker:0,khport:0,fett:0,gemuese:false,snack:false},s.exists?s.data():{},{datum:id});d.mahl=d.mahl||{};d.mehr=d.mehr||[];fn(d);await S.db.collection("mein_tag").doc(id).set(d)}
+const essAusPlan=x=>({name:x.name,basis:x.basis,extra:x.extra,extraText:x.extra?x.extraText:"",mitExtra:!!x.extra,faktor:1});
+const essAendern=(m,patch)=>essSpeichern(d=>{if(d.mahl[m])Object.assign(d.mahl[m],patch)});
+async function essKlick(a,m){
+  if(a==="tag-"||a==="tag+"){S.essTag=datumPlus(essDatum(),a==="tag-"?-1:1);return render()}
+  const pl=essPlan(essDatum());
+  if(a==="ja"){const x=pl.find(y=>y.m===m);if(!x)return;return x.basis?essSpeichern(d=>{d.mahl[m]=essAusPlan(x)}):dlgEssen(m,x.name)}
+  if(a==="alle")return essSpeichern(d=>{for(const x of pl)if(x.basis&&!d.mahl[x.m])d.mahl[x.m]=essAusPlan(x)});
+  if(a==="weg")return essSpeichern(d=>{delete d.mahl[m]});
+  if(a==="mehrweg")return essSpeichern(d=>{d.mehr=d.mehr.filter(x=>x.id!==m)});
+  if(a==="neu")return dlgEssen("","")}
+function dlgEssen(m,name){
+  const L=[...S.meinGerichte.filter(g=>zahl(g.kcal)!=null).map(g=>({t:g.name+(g.zutaten&&g.zutaten.length<30?" · "+g.zutaten:""),n:g.name,v:g,o:"Meine Gerichte"})),...S.gerichte.map(g=>({t:g.name,n:g.name,v:naehrVon(g.id),o:"Familiengerichte (eine Portion)"})).filter(x=>x.v)];
+  const og=o=>`<optgroup label="${o}">${L.map((x,i)=>x.o===o?`<option value="${i}">${esc(x.t)}</option>`:"").join("")}</optgroup>`;
+  openDlg(`<h3>${m?"Nährwerte schätzen":"Etwas anderes gegessen"}</h3><p class="mute">${m?"Für diese Mahlzeit gibt es noch keine Schätzung.":"Auswählen oder selbst eintragen."} Grobe Werte reichen.</p>
+   <label for="es-s">Auswählen</label><select id="es-s"><option value="">–</option>${og("Meine Gerichte")}${og("Familiengerichte (eine Portion)")}</select>
+   <label for="es-n">Was?</label><input id="es-n" name="name" required value="${esc(name)}" placeholder="z. B. Bratwurst im Brötchen">
+   <div class="row">${[["kcal","kcal"],["p","Eiweiß g"],["f","Fett g"],["kh","KH g"]].map(([k,l])=>`<div style="flex:1 1 70px"><label for="es-${k}">${l}</label><input id="es-${k}" name="${k}" inputmode="decimal"${k==="kcal"?" required":""}></div>`).join("")}</div><p class="mute" style="font-size:14px">Leere Felder zählen als 0.</p>
+   <div class="act"><button value="cancel" formnovalidate class="ghost">Abbrechen</button><button value="save" class="pri">Eintragen</button></div>`,
+  async fd=>{const v={};for(const k of NW){const r=String(fd.get(k)||"").trim(),n=zahl(r);if(r&&n==null)throw new Error("Bitte nur Zahlen eintragen");v[k]=n||0}
+    const n=String(fd.get("name")).trim();await essSpeichern(d=>{if(m)d.mahl[m]={name:n,basis:v,extra:null,extraText:"",mitExtra:false,faktor:1};else d.mehr.push({id:Date.now().toString(36),name:n,...v})})});
+  $("#es-s").onchange=()=>{const x=L[$("#es-s").value];if(!x)return;$("#es-n").value=x.n;for(const k of NW){const n=zahl(x.v[k]);$("#es-"+k).value=n==null?"":de(n)}}}
+function viewGegessen(z){
+  const id=essDatum(),d=meinDoc(id)||{},mahl=d.mahl||{},pl=essPlan(id),su=essSumme(d),un=zahl(z.kcal_streng)||0,ob=zahl(z.kcal_haltbar)||un,ep=zahl(z.protein_g)||0,istHeute=id===heute();
+  const offen=pl.filter(x=>!mahl[x.m]),D=new Date(id+"T12:00:00");
+  const bar=(l,v,ziel)=>`<div style="margin-top:10px"><div class="row" style="justify-content:space-between;font-size:15px"><span>${l}</span><b>${tsd(v)}${ziel?` / ${tsd(ziel)}`:""} g</b></div>${ziel?`<div style="height:8px;border-radius:9px;background:rgb(255 255 255/.18);overflow:hidden;margin-top:4px"><i style="display:block;height:100%;width:${Math.min(100,v/ziel*100)}%;background:currentColor;opacity:.85"></i></div>`:""}</div>`;
+  const pf=Math.max(0,ep-su.p),magerq=Math.ceil(pf/12*10)*10;let satz="";
+  if(!hatEss(d))satz=pl.length?"Tippe unten auf „Gegessen“, dann rechnet die App mit.":"Für diesen Tag ist nichts geplant. Trag mit „Etwas anderes“ ein, was du gegessen hast.";
+  else if(un&&su.kcal>ob)satz=`Ca. ${tsd(su.kcal-ob)} kcal über deinem Zielbereich. Entscheidend ist der Schnitt der Woche, nicht der einzelne Tag.`;
+  else if(un&&su.kcal<un)satz=essGanz(d)&&un-su.kcal>200?`Das ist eher zu wenig: ca. ${tsd(un-su.kcal)} kcal unter deinem Zielbereich.${pf>15?` Gut passen ca. ${magerq>500?500:magerq} g Magerquark.`:""}`:`Noch ca. ${tsd(un-su.kcal)} kcal bis zum Zielbereich${pf>5?` und ${tsd(pf)} g Eiweiß offen`:""}.`;
+  else if(un)satz=pf>15?`Kalorien im Zielbereich, es fehlen noch ca. ${tsd(pf)} g Eiweiß.`:"Im Zielbereich.";
+  const vor=offen.filter(x=>x.basis),ges=vor.reduce((a,x)=>nPlus(a,mahlWert(essAusPlan(x))),su);
+  const F=[[.5,"halbe Portion"],[.75,"¾ Portion"],[1,"normale Portion"],[1.25,"1¼ Portionen"],[1.5,"1½ Portionen"],[2,"doppelte Portion"]];
+  const karte=([m,l])=>{const x=mahl[m],y=pl.find(q=>q.m===m);if(!x&&!y)return "";
+    if(x)return `<div class="item" style="border:1.5px solid var(--green)"><div class="grow"><span class="mute">✓ ${l}</span><div class="t">${esc(x.name)}</div>${x.extra?`<label style="display:flex;gap:8px;align-items:center;font-weight:500;margin:6px 0 0"><input type="checkbox" data-essx="${m}"${x.mitExtra?" checked":""} style="width:auto;accent-color:var(--forest)"> <span>mit ${esc(x.extraText)}</span></label>`:""}<div style="margin-top:6px">${nText(mahlWert(x))}</div><div class="row" style="margin-top:8px"><select data-essf="${m}" aria-label="${l}: Portion" style="width:auto;flex:1 1 150px;min-height:44px">${F.map(([v,t])=>`<option value="${v}"${v===(Number(x.faktor)||1)?" selected":""}>${t}</option>`).join("")}</select><button class="ghost" data-ess="weg" data-m="${m}">Entfernen</button></div></div></div>`;
+    return `<div class="item"><div class="grow"><span class="mute">${l} · geplant</span><div class="t">${esc(y.name)}</div>${y.extraText?`<div style="font-size:14px;opacity:.85">+ für dich: ${esc(y.extraText)}</div>`:""}<div class="mute" style="margin-top:4px">${y.basis?nText(mahlWert(essAusPlan(y)))+(y.extraText&&!y.extra?" (ohne Zusatz)":""):"noch nicht geschätzt"}</div></div><button class="pri" data-ess="ja" data-m="${m}">Gegessen</button></div>`};
+  return `<div class="row" style="margin-top:14px;justify-content:space-between"><button class="ghost" data-ess="tag-" aria-label="Tag zurück">‹</button><h3>${istHeute?"Heute":D.toLocaleDateString("de-DE",{weekday:"long"})} · ${D.toLocaleDateString("de-DE",{day:"numeric",month:"numeric"})}</h3><button class="ghost" data-ess="tag+" aria-label="Tag vor"${istHeute?" disabled":""}>›</button></div>
+  <section class="hero" id="essSumme" style="margin-top:10px"><div class="k">Gegessen, grob geschätzt</div><div class="n" style="margin-bottom:4px">${tsd(su.kcal)} kcal</div>${un?`<div style="font-size:15px;opacity:.85">Zielbereich ${tsd(un)}${ob>un?"–"+tsd(ob):""} kcal</div>`:""}${bar("Eiweiß",su.p,ep)}${bar("Kohlenhydrate",su.kh,zahl(z.kh_g))}${bar("Fett",su.f,zahl(z.fett_g))}<div style="margin-top:12px;font-size:15px">${esc(satz)}</div>${vor.length?`<div style="margin-top:6px;font-size:14px;opacity:.85">${hatEss(d)?"Mit dem Rest wie geplant":"Der ganze Tag wie geplant"}: ca. ${tsd(ges.kcal)} kcal · ${tsd(ges.p)} g Eiweiß</div>`:""}</section>
+  <div class="list" style="margin-top:12px">${ESSM.map(karte).join("")}${(d.mehr||[]).map(x=>`<div class="item" style="border:1.5px solid var(--green)"><div class="grow"><span class="mute">✓ Außerdem</span><div class="t">${esc(x.name)}</div><div style="margin-top:4px">${nText(x)}</div></div><button class="ghost" data-ess="mehrweg" data-m="${esc(x.id)}">Entfernen</button></div>`).join("")}</div>
+  <div class="row" style="margin-top:10px">${vor.length>1?`<button class="pri" data-ess="alle">Alles wie geplant gegessen</button>`:""}<button data-ess="neu">+ Etwas anderes</button></div>`}
+function viewEssWoche(z){
+  const un=zahl(z.kcal_streng)||0,ob=zahl(z.kcal_haltbar)||un||2500,ep=zahl(z.protein_g)||0,T=[...Array(7)].map((_,i)=>{const id=datumPlus(heute(),i-6);return [id,meinDoc(id)]});
+  const voll=T.filter(([,d])=>essGanz(d)).map(([,d])=>essSumme(d)),n=voll.length,av=k=>voll.reduce((a,x)=>a+x[k],0)/n;
+  const rows=T.map(([id,d])=>{const e=hatEss(d),x=e?essSumme(d):null,b=!e&&d&&(d.anker||d.khport||d.fett);return `<div class="row" style="gap:10px;flex-wrap:nowrap"><span class="mute" style="width:30px">${new Date(id+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short"})}</span><div style="flex:1;height:10px;background:var(--soft);border-radius:9px;overflow:hidden"><i style="display:block;height:100%;width:${x?Math.min(100,x.kcal/ob*100):0}%;background:${x&&x.kcal>ob?"var(--amber)":"var(--green)"}"></i></div><span class="mute" style="white-space:nowrap;font-size:13px;text-align:right">${x?`${tsd(x.kcal)} kcal · ${tsd(x.p)} g E`:b?`${d.anker||0} A · ${d.khport||0} KH · ${d.fett||0} F`:"–"}</span></div>`}).join("");
+  const g=S.tMess.find(x=>x.gewicht!=null);
+  return `<h2>Letzte 7 Tage</h2><div class="list" style="gap:6px">${rows}</div><p style="margin-top:10px">${n?`<b>Schnitt aus ${n} vollständigen ${n===1?"Tag":"Tagen"}:</b> ${tsd(av("kcal"))} kcal · ${tsd(av("p"))} g Eiweiß${un?` <span class="mute">(Ziel ${tsd(un)}–${tsd(ob)} kcal${ep?`, ${tsd(ep)} g`:""})</span>`:""}`:`<span class="mute">Der Schnitt erscheint, sobald an einem Tag Mittag und Abend eingetragen sind.</span>`}</p>
+  <div class="row" style="justify-content:space-between"><span class="mute">${g?`Gewicht zuletzt ${esc(de(g.gewicht))} kg am ${dDE(g.datum)}`:"Noch kein Gewicht eingetragen"}</span><button class="ghost" data-act="gewicht">Gewicht eintragen</button></div>`}
 function viewMein(){
   const z=S.meinZiele;
   const head=`<p class="mute" style="margin-top:14px">Nur für dich sichtbar – auch die Familie sieht diesen Bereich nicht.</p>`;
   if(!z)return head+`<div class="note" style="margin-top:10px">Hier legst du deine persönlichen Ziele, deinen Baukasten (Eiweiß-Anker, KH-Portionen, Fett-Striche) und eigene Gerichte ab. <div class="row" style="margin-top:10px"><button class="pri" data-act="zielEdit">Ziele einrichten</button></div></div>`;
-  const t=meinDoc(heute())||{};const a=t.anker||0,k=t.khport||0,f=t.fett||0;const h=new Date().getHours();
-  const tk=DAYS[(new Date().getDay()+6)%7][0],pe=isoWeek(new Date())===S.week&&S.plan&&S.plan.tage?S.plan.tage[tk]:null,abend=pe&&pe.gerichtId?gById(pe.gerichtId):(pe&&pe.text?{name:pe.text}:null);
+  const t=meinDoc(heute())||{};const a=t.anker||0,k=t.khport||0,f=t.fett||0,h=new Date().getHours(),bau=a||k||f;
   const warn=[];
-  if(h>=19&&a<(z.anker||4)-1)warn.push(`Noch ${(z.anker||4)-a} Eiweiß-Anker offen. Dein Muster ist eher zu wenig zu essen – z. B. Skyr 355 g oder Magerquark 325 g.`);
+  if(bau&&h>=19&&a<(z.anker||4)-1&&!hatEss(t))warn.push(`Noch ${(z.anker||4)-a} Eiweiß-Anker offen. Dein Muster ist eher zu wenig zu essen – z. B. Skyr 355 g oder Magerquark 325 g.`);
   if(f>(z.fett||5))warn.push(`Fett-Striche überschritten (${f}/${z.fett||5}). Typische Treiber: Soßen, Dips, Öl, Käse, Haut.`);
   if(S.tPlan&&S.tEinheiten.some(e=>e.datum===heute()))warn.push("Heute war Training: "+(S.tPlan.protein||"Eiweiß-Ziel erreichen."));
-  if(h>=19&&!t.snack)warn.push("Abendsnack eingeplant? Z. B. Edamame 200 g (242 kcal, 22 g Eiweiß) statt Chips.");
-  const tage=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);const id=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");return [d,meinDoc(id)||{}]});
-  const verlauf=tage.map(([d,x])=>`<div class="row" style="gap:10px"><span class="mute" style="width:34px">${d.toLocaleDateString("de-DE",{weekday:"short"})}</span><div style="flex:1;height:10px;background:var(--soft);border-radius:9px;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100,(x.anker||0)/(z.anker||4)*100)}%;background:${(x.anker||0)>=(z.anker||4)?"var(--green)":"var(--amber)"}"></i></div><span class="mute" style="white-space:nowrap;font-size:13px;text-align:right">${x.anker||0} A · ${x.khport||0} KH · ${x.fett||0} F</span></div>`).join("");
   const byKat=MKATS.map(kt=>[kt,S.meinGerichte.filter(g=>(g.kat||"Hauptgerichte")===kt)]).filter(([,l])=>l.length);
   const gList=byKat.map(([kt,l])=>`<details${kt==="Snacks"?" open":""} style="margin-top:8px"><summary style="cursor:pointer;font-weight:700;padding:8px 0">${esc(kt)} (${l.length})</summary><div class="list">${l.map(g=>`<div class="item"><div class="grow"><span class="t">${esc(g.name)}</span><div class="chips" style="margin-top:4px">${g.kcal?`<span class="chip">${esc(g.kcal)} kcal</span>`:""}${g.p?`<span class="chip g">${esc(g.p)} g Eiweiß</span>`:""}${g.f?`<span class="chip">${esc(g.f)} g Fett</span>`:""}${g.kh?`<span class="chip">${esc(g.kh)} g KH</span>`:""}</div>${g.zutaten?`<div class="mute" style="margin-top:4px">${esc(g.zutaten)}</div>`:""}${g.hinweis?`<div style="margin-top:4px;font-size:14px"><b>Hinweis:</b> ${esc(g.hinweis)}</div>`:""}</div><button class="ghost" data-mg="${esc(g.id)}">Ändern</button></div>`).join("")}</div></details>`).join("");
   const tbl=(rows)=>`<div class="list">${rows.map(r=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(r[0])}</span><span class="mute" style="text-align:right">${esc(r[1])} · ${esc(r[2])}</span></div>`).join("")}</div>`;
   const R=S.meinRegeln||{};const li=a=>(Array.isArray(a)?a:[]).map(x=>`<li style="margin:4px 0">${esc(x)}</li>`).join("");
   return head+`
-  ${abend&&!hatTag(tpTag(tk))?`<div class="item" style="margin-top:10px"><div class="grow"><span class="mute">Heute ${ZEIT[planZeit(tk)]}</span><div class="t">${esc(abend.name)}</div>${abend.naehr_martin&&window.famWer&&window.famWer()==="martin"?`<div class="mute">Deine Portion: ${esc(abend.naehr_martin.kcal)} kcal · ${esc(abend.naehr_martin.p)} g Eiweiß · ${esc(abend.naehr_martin.f)} g Fett</div>`:""}${abend.plus_martin&&window.famWer&&window.famWer()==="martin"?`<div style="font-size:14px;margin-top:4px"><b>Für dich:</b> ${esc(abend.plus_martin)}</div>`:""}</div></div>`:""}
-  ${isoWeek(new Date())===S.week&&hatTag(tpTag(tk))?(()=>{const T=tpTag(tk),wer=window.famWer?window.famWer():"",g=tagEiweiss(T,wer),ziel=Number(z.protein_g)||0;return `<div class="item" style="margin-top:10px;display:block"><span class="t">Dein Tag heute</span>${tagZeilen(Object.assign({},T,{frueh:""}),hauptName(tk),planZeit(tk),wer)}<div class="mute" style="margin-top:8px">${g==null?"Eiweiß-Summe nicht berechenbar, weil eine Mahlzeit geändert wurde.":`Eiweiß laut Plan ca. ${g} g${ziel?` von ${ziel} g`:""}${ziel&&g<ziel-15?` – es fehlen ca. ${ziel-g} g, z. B. ${Math.ceil((ziel-g)/12*10)*10} g Magerquark`:""}`}</div></div>`})():""}
-  <section class="hero" style="margin-top:10px"><div class="k">Heute · Baukasten</div><div class="n" style="font-size:24px">${a>=(z.anker||4)?"Eiweiß-Ziel erreicht":"Noch "+((z.anker||4)-a)+" Eiweiß-Anker"}</div><div class="mute" style="color:var(--forestink);opacity:.8">Ziel ca. ${esc(z.kcal_streng||"")}–${esc(z.kcal_haltbar||"")} kcal · ${esc(z.protein_g||"")} g Eiweiß · Essfenster ${esc(z.essfenster||"")}</div></section>
-  <div class="bal" style="margin-top:12px">
+  ${viewGegessen(z)}
+  ${warn.map(w=>`<div class="note r" style="margin-top:10px">${esc(w)}</div>`).join("")}
+  ${viewEssWoche(z)}
+  <details data-rez="baukasten"${rezOffen.has("baukasten")?" open":""} style="margin-top:18px"><summary style="cursor:pointer;font-weight:700;padding:8px 0">Lieber nur zählen: Baukasten für heute</summary>
+  <div class="bal" style="margin-top:6px">
    ${counter("Eiweiß-Anker (je ≈ 39 g)","anker",a,z.anker||4,"Wird gezählt, nicht gewogen.")}
    ${counter("KH-Portionen (je ≈ 50 g)","khport",k,z.khport||3,"Augenmaß reicht.")}
    ${counter("Fett-Striche (je 10 g)","fett",f,z.fett||5,"Das Einzige, was gewogen wird.")}
@@ -787,9 +860,7 @@ function viewMein(){
   <div class="row" style="margin-top:10px">
    <span class="tagpick" style="display:inline-flex"><label><input type="checkbox" data-tog="gemuese"${t.gemuese?" checked":""}> Gemüse ≥ ${esc(z.gemuese_g||700)} g</label></span>
    <span class="tagpick" style="display:inline-flex"><label><input type="checkbox" data-tog="snack"${t.snack?" checked":""}> Abendsnack eingeplant</label></span>
-  </div>
-  ${warn.map(w=>`<div class="note r" style="margin-top:10px">${esc(w)}</div>`).join("")}
-  <h2>Letzte 7 Tage</h2><div class="list" style="gap:6px">${verlauf}</div>
+  </div></details>
   <h2>Meine Ziele</h2>
   <div class="item"><div class="grow"><div><b>${esc(z.gewicht_kg||"–")} kg</b> → ${esc(z.ziel_kurz||"")}${z.ziel_lang?", langfristig "+esc(z.ziel_lang):""}</div><div class="mute">${esc(z.kcal_streng||"")} kcal streng · ${esc(z.kcal_haltbar||"")} kcal haltbar · ${esc(z.protein_g||"")} g Eiweiß · ${esc(z.fett_g||"")} g Fett · ${esc(z.kh_g||"")} g KH · Ballaststoffe ${esc(z.ballaststoffe||"")}</div>${z.quelle?`<div class="mute" style="margin-top:4px;font-size:13px">Quelle: ${esc(z.quelle)}</div>`:""}</div><button class="ghost" data-act="zielEdit">Ändern</button></div>
   <h2>Meine Gerichte</h2><div class="row"><button data-act="mgNew">+ Gericht</button></div>${gList||`<p class="mute">Noch keine eigenen Gerichte.</p>`}
@@ -877,7 +948,7 @@ const NAV_ESSEN=document.getElementById("tabs").innerHTML;
 document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(!b)return;if(S.bereich==="training"){S.ttab=b.dataset.tab;try{localStorage.setItem("ttab",S.ttab)}catch{}}else{S.tab=b.dataset.tab;try{localStorage.setItem("tab",S.tab)}catch{}}render();window.scrollTo(0,0)});
 document.querySelector("header").addEventListener("click",e=>{const b=e.target.closest("[data-ber]");if(!b)return;S.bereich=b.dataset.ber;try{localStorage.setItem("bereich",S.bereich)}catch{}render();window.scrollTo(0,0)});
 document.getElementById("view").addEventListener("click",async e=>{
-  const t=e.target.closest("[data-act],[data-day],[data-edit-g],[data-rate-g],[data-edit-p],[data-tagf],[data-wdone],[data-delbon],[data-acc],[data-rej],[data-gview],[data-cnt],[data-mg],[data-ekd],[data-tstart],[data-tpause],[data-tdel],[data-mdel]");if(!t)return;
+  const t=e.target.closest("[data-act],[data-day],[data-tagv],[data-ess],[data-edit-g],[data-rate-g],[data-edit-p],[data-tagf],[data-wdone],[data-delbon],[data-acc],[data-rej],[data-gview],[data-cnt],[data-mg],[data-ekd],[data-tstart],[data-tpause],[data-tdel],[data-mdel]");if(!t)return;
   try{
   if(t.dataset.tstart){if(S.sess&&!t.dataset.sure&&S.sess.einheit!==t.dataset.tstart){t.dataset.sure="1";t.textContent="Laufende Einheit verwerfen?";return}return tStart(t.dataset.tstart)}
   if(t.dataset.tpause)return tTimer(Number(t.dataset.tpause));
@@ -892,6 +963,8 @@ document.getElementById("view").addEventListener("click",async e=>{
   if(t.dataset.delbon){if(t.dataset.sure)return await S.db.collection("ausgaben").doc(t.dataset.delbon).delete();t.dataset.sure="1";t.textContent="löschen?";return}
   if(t.dataset.ekd)return dlgEk(t.dataset.ekd);
   if(t.dataset.day)return dlgDay(t.dataset.day);
+  if(t.dataset.tagv)return dlgTag(t.dataset.tagv);
+  if(t.dataset.ess)return await essKlick(t.dataset.ess,t.dataset.m);
   if(t.dataset.editG)return dlgGericht(gById(t.dataset.editG));
   if(t.dataset.rateG)return dlgRate(gById(t.dataset.rateG));
   if(t.dataset.editP)return dlgPerson(S.personen.find(p=>p.id===t.dataset.editP));
@@ -913,6 +986,7 @@ document.getElementById("view").addEventListener("click",async e=>{
   if(a==="newp")return dlgPerson(null);
   if(a==="zielEdit")return dlgZiele();
   if(a==="mgNew")return dlgMeinGericht(null);
+  if(a==="gewicht"){S.bereich="training";S.ttab="fortschritt";try{localStorage.setItem("bereich",S.bereich);localStorage.setItem("ttab",S.ttab)}catch{}render();return window.scrollTo(0,0)}
   if(a==="bontext")return dlgBonText({markt:"",datum:new Date().toISOString().slice(0,10),summe:"",rohtext:"",queueId:null});
   if(a==="bonrun")return processBons();
   if(a==="bonmanual")return dlgBon({markt:"",datum:new Date().toISOString().slice(0,10),summe:"",posten:[]});
@@ -929,6 +1003,7 @@ document.getElementById("view").addEventListener("toggle",e=>{const id=e.target.
 document.getElementById("view").addEventListener("input",e=>{const sx=e.target.dataset.sx;if(sx!==undefined&&S.sess){const [nr,f,i]=sx.split("|");if(nr==="notiz")S.sess.notiz=e.target.value;else{const w=S.sess.werte[nr]||(S.sess.werte[nr]={kg:"",stufe:1,s:[]});if(f==="s"){w.s=w.s||[];w.s[Number(i)]=e.target.value}else w[f]=e.target.value}tSaveDraft();return}
   if(e.target.id==="q"){S.q=e.target.value;const pos=e.target.selectionStart;render();const q=$("#q");q.focus();q.setSelectionRange(pos,pos)}});
 document.getElementById("view").addEventListener("change",async e=>{
+  if(e.target.dataset.essf||e.target.dataset.essx){const x=e.target;try{await essAendern(x.dataset.essf||x.dataset.essx,x.dataset.essf?{faktor:Number(x.value)||1}:{mitExtra:x.checked})}catch(err){setStatus(errText(err),true)}return}
   if(e.target.dataset.tog){try{await meinSetTag({[e.target.dataset.tog]:e.target.checked})}catch(err){setStatus(errText(err),true)}return}
   if(e.target.id==="famBildFile"){const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
     try{setStatus("Bild wird verkleinert …");const bmp=await createImageBitmap(f);const k=Math.min(1,1000/Math.max(bmp.width,bmp.height));const c=document.createElement("canvas");c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
@@ -1001,6 +1076,9 @@ window.startApp=(async()=>{
   const byD=(a,b)=>a.datum<b.datum?1:a.datum>b.datum?-1:(b.erstellt||0)-(a.erstellt||0);
   db.collection("mein_training_einheit").orderBy("datum","desc").limit(300).onSnapshot(s=>{S.tEinheiten=toArr(s).sort(byD);render()},onErr);
   db.collection("mein_training_mess").orderBy("datum","desc").limit(200).onSnapshot(s=>{S.tMess=toArr(s).sort(byD);render()},onErr);
+  db.collection("mein_naehr").onSnapshot(s=>{S.meinNaehr=toArr(s);render()},onErr);
+  db.collection("plan").onSnapshot(s=>{S.plaene=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));if(S.tab==="mein")render()},onErr);
+  db.collection("tagesplan").onSnapshot(s=>{S.tagesplaene=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));if(S.tab==="mein")render()},onErr);
   db.collection("mein_tag").orderBy("datum","desc").limit(60).onSnapshot(s=>{S.meinTage=toArr(s);render()},onErr);
   subPlan();render();refreshBonQ();
 });
