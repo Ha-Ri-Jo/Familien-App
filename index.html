@@ -144,6 +144,7 @@ body.locked{overflow:hidden}
 <script src="sync.js"></script>
 <script src="bon.js"></script>
 <script src="uebungen.js"></script>
+<script src="schaetzen.js"></script>
 <script>
 {
 const DAYS=[["mo","Montag"],["di","Dienstag"],["mi","Mittwoch"],["do","Donnerstag"],["fr","Freitag"],["sa","Samstag"],["so","Sonntag"]];
@@ -773,8 +774,13 @@ const zahl=v=>{const x=String(v??"").trim().replace(/^(\d{1,3})\.(\d{3})$/,"$1$2
 const tsd=n=>Math.round(n).toLocaleString("de-DE");
 const naehrVon=k=>{if(!k)return null;for(const d of S.meinNaehr){const v=(d.werte||{})[k];if(v&&zahl(v.kcal)!=null)return v}return null};
 const nPlus=(a,b,f=1)=>{const r={};for(const k of NW)r[k]=(a[k]||0)+((b&&Number(b[k]))||0)*f;return r},N0={kcal:0,p:0,f:0,kh:0};
-const mahlWert=x=>{const f=Number(x.faktor)||1;return nPlus(nPlus(N0,x.basis,f),x.mitExtra?x.extra:null,f)};
-const essSumme=d=>[...ESSM.map(([m])=>((d||{}).mahl||{})[m]).filter(Boolean).map(mahlWert),...((d||{}).mehr||[])].reduce((a,b)=>nPlus(a,b),N0);
+/* offen: im Freitext wurde nicht alles erkannt. Sobald unter dem genauen Text eine Schätzung in mein_naehr steht, gilt diese. */
+const mehrWert=x=>x.offen&&naehrVon(x.name)||x;
+const nochOffen=x=>!!x.offen&&!naehrVon(x.name);
+const mahlWert=x=>{const f=Number(x.faktor)||1;return nPlus(nPlus(N0,x.offen&&naehrVon(x.name)||x.basis,f),x.mitExtra?x.extra:null,f)};
+const eigeneListe=()=>(S.meinNaehr.find(x=>x.id==="liste")||{}).liste||null;
+const offenText=x=>nochOffen(x)?`<div class="mute" style="margin-top:4px;font-size:14px">Fehlt noch: ${esc(x.fehlt||x.name)}.${eigeneListe()?" Claude schätzt es am Sonntag.":""}</div>`:"";
+const essSumme=d=>[...ESSM.map(([m])=>((d||{}).mahl||{})[m]).filter(Boolean).map(mahlWert),...((d||{}).mehr||[]).map(mehrWert)].reduce((a,b)=>nPlus(a,b),N0);
 const hatEss=d=>!!d&&(Object.values(d.mahl||{}).some(Boolean)||(d.mehr||[]).length>0);
 const essGanz=d=>!!d&&!!((d.mahl||{}).mittag&&(d.mahl||{}).abend);
 const nText=v=>`ca. ${tsd(v.p)} g Eiweiß · ${tsd(v.kcal)} kcal`;
@@ -801,14 +807,25 @@ async function essKlick(a,m){
 function dlgEssen(m,name){
   const L=[...S.meinGerichte.filter(g=>zahl(g.kcal)!=null).map(g=>({t:g.name+(g.zutaten&&g.zutaten.length<30?" · "+g.zutaten:""),n:g.name,v:g,o:"Meine Gerichte"})),...S.gerichte.map(g=>({t:g.name,n:g.name,v:naehrVon(g.id),o:"Familiengerichte (eine Portion)"})).filter(x=>x.v)];
   const og=o=>`<optgroup label="${o}">${L.map((x,i)=>x.o===o?`<option value="${i}">${esc(x.t)}</option>`:"").join("")}</optgroup>`;
-  openDlg(`<h3>${m?"Nährwerte schätzen":"Etwas anderes gegessen"}</h3><p class="mute">${m?"Für diese Mahlzeit gibt es noch keine Schätzung.":"Auswählen oder selbst eintragen."} Grobe Werte reichen.</p>
-   <label for="es-s">Auswählen</label><select id="es-s"><option value="">–</option>${og("Meine Gerichte")}${og("Familiengerichte (eine Portion)")}</select>
-   <label for="es-n">Was?</label><input id="es-n" name="name" required value="${esc(name)}" placeholder="z. B. Bratwurst im Brötchen">
-   <div class="row">${[["kcal","kcal"],["p","Eiweiß g"],["f","Fett g"],["kh","KH g"]].map(([k,l])=>`<div style="flex:1 1 70px"><label for="es-${k}">${l}</label><input id="es-${k}" name="${k}" inputmode="decimal"${k==="kcal"?" required":""}></div>`).join("")}</div><p class="mute" style="font-size:14px">Leere Felder zählen als 0.</p>
+  let est=null,hand=false;
+  openDlg(`<h3>${m?"Nährwerte schätzen":"Etwas anderes gegessen"}</h3><p class="mute">Schreib einfach, was und wie viel. Die Werte schätzt die App grob.</p>
+   <label for="es-n">Was?</label><input id="es-n" name="name" required autocomplete="off" value="${esc(name)}" placeholder="z. B. 1 Döner, 0,5 l Cola">
+   <div id="es-info" class="mute" aria-live="polite" style="font-size:14px;margin-top:6px;min-height:20px"></div>
+   ${L.length?`<label for="es-s">Oder ein Gericht wählen</label><select id="es-s"><option value="">–</option>${og("Meine Gerichte")}${og("Familiengerichte (eine Portion)")}</select>`:""}
+   <div class="row">${[["kcal","kcal"],["p","Eiweiß g"],["f","Fett g"],["kh","KH g"]].map(([k,l])=>`<div style="flex:1 1 70px"><label for="es-${k}">${l}</label><input id="es-${k}" name="${k}" inputmode="decimal"></div>`).join("")}</div><p class="mute" style="font-size:14px">Du kannst die Werte ändern, zum Beispiel nach der Packung.</p>
    <div class="act"><button value="cancel" formnovalidate class="ghost">Abbrechen</button><button value="save" class="pri">Eintragen</button></div>`,
   async fd=>{const v={};for(const k of NW){const r=String(fd.get(k)||"").trim(),n=zahl(r);if(r&&n==null)throw new Error("Bitte nur Zahlen eintragen");v[k]=n||0}
-    const n=String(fd.get("name")).trim();await essSpeichern(d=>{if(m)d.mahl[m]={name:n,basis:v,extra:null,extraText:"",mitExtra:false,faktor:1};else d.mehr.push({id:Date.now().toString(36),name:n,...v})})});
-  $("#es-s").onchange=()=>{const x=L[$("#es-s").value];if(!x)return;$("#es-n").value=x.n;for(const k of NW){const n=zahl(x.v[k]);$("#es-"+k).value=n==null?"":de(n)}}}
+    const n=String(fd.get("name")).trim(),kc=String(fd.get("kcal")||"").trim();
+    const off=(hand&&kc)?null:est&&est.offen.length?est.offen.join(", "):kc?null:n,o=off?{offen:true,fehlt:off}:{};
+    await essSpeichern(d=>{if(m)d.mahl[m]={name:n,basis:v,extra:null,extraText:"",mitExtra:false,faktor:1,...o};else d.mehr.push({id:Date.now().toString(36),name:n,...v,...o})})});
+  const setz=v=>{for(const k of NW){const n=v&&zahl(v[k]);$("#es-"+k).value=n==null?"":de(n)}};
+  const rechne=()=>{const t=$("#es-n").value;est=schaetzeEssen(t,L.map(x=>({name:x.n,werte:x.v})),eigeneListe());
+    if(!hand)setz(est.teile.length?est.werte:null);
+    $("#es-info").textContent=!t.trim()?"":[est.teile.length?"Gerechnet mit: "+est.teile.join(" + ")+".":"",est.offen.length?`Nicht erkannt: ${est.offen.join(", ")}. ${eigeneListe()?"Trag die Werte ein oder lass sie weg, dann schätzt Claude sie am Sonntag.":"Trag die Werte ein, wenn du sie kennst."}`:""].filter(Boolean).join(" ")};
+  $("#es-n").oninput=()=>{if($("#es-s"))$("#es-s").value="";rechne()};
+  for(const k of NW)$("#es-"+k).oninput=()=>{hand=true};
+  if($("#es-s"))$("#es-s").onchange=()=>{const x=L[$("#es-s").value];if(!x)return;$("#es-n").value=x.n;hand=false;est={werte:x.v,teile:[x.n],offen:[]};setz(x.v);$("#es-info").textContent="Eine Portion."};
+  if(name)rechne()}
 function eiZiel(z){const m=zahl(z.protein_g)||0;return {m,von:zahl(z.protein_von)||Math.round(m*.9),bis:zahl(z.protein_bis)||Math.round(m*1.1)}}
 function viewGegessen(z){
   const id=essDatum(),d=meinDoc(id)||{},mahl=d.mahl||{},pl=essPlan(id),su=essSumme(d),ei=eiZiel(z),istHeute=id===heute();
@@ -819,11 +836,11 @@ function viewGegessen(z){
   const vor=offen.filter(x=>x.basis),ges=vor.reduce((a,x)=>nPlus(a,mahlWert(essAusPlan(x))),su);
   const F=[[.5,"halbe Portion"],[.75,"¾ Portion"],[1,"normale Portion"],[1.25,"1¼ Portionen"],[1.5,"1½ Portionen"],[2,"doppelte Portion"]];
   const karte=([m,l])=>{const x=mahl[m],y=pl.find(q=>q.m===m);if(!x&&!y)return "";
-    if(x)return `<div class="item" style="border:1.5px solid var(--green)"><div class="grow"><span class="mute">✓ ${l}</span><div class="t">${esc(x.name)}</div>${x.extra?`<label style="display:flex;gap:8px;align-items:center;font-weight:500;margin:6px 0 0"><input type="checkbox" data-essx="${m}"${x.mitExtra?" checked":""} style="width:auto;accent-color:var(--forest)"> <span>mit ${esc(x.extraText)}</span></label>`:""}<div style="margin-top:6px">${nText(mahlWert(x))}</div><div class="row" style="margin-top:8px"><select data-essf="${m}" aria-label="${l}: Portion" style="width:auto;flex:1 1 150px;min-height:44px">${F.map(([v,t])=>`<option value="${v}"${v===(Number(x.faktor)||1)?" selected":""}>${t}</option>`).join("")}</select><button class="ghost" data-ess="weg" data-m="${m}">Entfernen</button></div></div></div>`;
+    if(x)return `<div class="item" style="border:1.5px solid var(--green)"><div class="grow"><span class="mute">✓ ${l}</span><div class="t">${esc(x.name)}</div>${x.extra?`<label style="display:flex;gap:8px;align-items:center;font-weight:500;margin:6px 0 0"><input type="checkbox" data-essx="${m}"${x.mitExtra?" checked":""} style="width:auto;accent-color:var(--forest)"> <span>mit ${esc(x.extraText)}</span></label>`:""}<div style="margin-top:6px">${nText(mahlWert(x))}</div>${offenText(x)}<div class="row" style="margin-top:8px"><select data-essf="${m}" aria-label="${l}: Portion" style="width:auto;flex:1 1 150px;min-height:44px">${F.map(([v,t])=>`<option value="${v}"${v===(Number(x.faktor)||1)?" selected":""}>${t}</option>`).join("")}</select><button class="ghost" data-ess="weg" data-m="${m}">Entfernen</button></div></div></div>`;
     return `<div class="item"><div class="grow"><span class="mute">${l} · geplant</span><div class="t">${esc(y.name)}</div>${y.extraText?`<div style="font-size:14px;opacity:.85">+ für dich: ${esc(y.extraText)}</div>`:""}<div class="mute" style="margin-top:4px">${y.basis?nText(mahlWert(essAusPlan(y)))+(y.extraText&&!y.extra?" (ohne Zusatz)":""):"noch nicht geschätzt"}</div></div><button class="pri" data-ess="ja" data-m="${m}">Gegessen</button></div>`};
   return `<div class="row" style="margin-top:14px;justify-content:space-between"><button class="ghost" data-ess="tag-" aria-label="Tag zurück">‹</button><h3>${istHeute?"Heute":D.toLocaleDateString("de-DE",{weekday:"long"})} · ${D.toLocaleDateString("de-DE",{day:"numeric",month:"numeric"})}</h3><button class="ghost" data-ess="tag+" aria-label="Tag vor"${istHeute?" disabled":""}>›</button></div>
   <section class="hero" id="essSumme" style="margin-top:10px"><div class="k">Eiweiß, grob geschätzt</div><div class="n" style="margin-bottom:4px">${tsd(su.p)} g</div>${ei.m?`<div style="height:8px;border-radius:9px;background:rgb(255 255 255/.18);overflow:hidden;margin-top:4px"><i style="display:block;height:100%;width:${Math.min(100,su.p/ei.m*100)}%;background:currentColor;opacity:.85"></i></div><div style="font-size:15px;opacity:.85;margin-top:6px">Ziel ${tsd(ei.m)} g, gut sind ${ei.von} bis ${ei.bis} g</div>`:""}<div style="margin-top:10px;font-size:15px">${esc(satz)}</div>${vor.length?`<div style="margin-top:6px;font-size:14px;opacity:.85">${hatEss(d)?"Mit dem Rest wie geplant":"Der ganze Tag wie geplant"}: ca. ${tsd(ges.p)} g Eiweiß</div>`:""}${hatEss(d)?`<div style="margin-top:10px;font-size:14px;opacity:.85">Bisher ca. ${tsd(su.kcal)} kcal · ${tsd(su.f)} g Fett · ${tsd(su.kh)} g KH. Nur zum Vergleichen, nicht zum Auffüllen: Geschätzte Mengen sind oft zu niedrig. Ob es passt, zeigt dein Gewicht.</div>`:""}</section>
-  <div class="list" style="margin-top:12px">${ESSM.map(karte).join("")}${(d.mehr||[]).map(x=>`<div class="item" style="border:1.5px solid var(--green)"><div class="grow"><span class="mute">✓ Außerdem</span><div class="t">${esc(x.name)}</div><div style="margin-top:4px">${nText(x)}</div></div><button class="ghost" data-ess="mehrweg" data-m="${esc(x.id)}">Entfernen</button></div>`).join("")}</div>
+  <div class="list" style="margin-top:12px">${ESSM.map(karte).join("")}${(d.mehr||[]).map(x=>`<div class="item" style="border:1.5px solid var(--green)"><div class="grow"><span class="mute">✓ Außerdem</span><div class="t">${esc(x.name)}</div><div style="margin-top:4px">${nText(mehrWert(x))}</div>${offenText(x)}</div><button class="ghost" data-ess="mehrweg" data-m="${esc(x.id)}">Entfernen</button></div>`).join("")}</div>
   <div class="row" style="margin-top:10px">${vor.length>1?`<button class="pri" data-ess="alle">Alles wie geplant gegessen</button>`:""}<button data-ess="neu">+ Etwas anderes</button></div>`}
 function viewEssWoche(z){
   const ei=eiZiel(z),T=[...Array(7)].map((_,i)=>{const id=datumPlus(heute(),i-6);return [id,meinDoc(id)]});
