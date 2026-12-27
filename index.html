@@ -147,7 +147,8 @@ const euro=n=>(Number(n)||0).toLocaleString("de-DE",{style:"currency",currency:"
 const TAGS=["schnell","Klassiker","vegetarisch","Kinderliebling","Gemüse separat","Vorkochen","Saison","Wochenende","Festlich"];
 const VERARB={frisch:"selbst gekocht",teils:"teils Fertigprodukte",fertig:"überwiegend Fertigprodukte"};
 const RATE=[[1,"Nein"],[2,"Geht"],[3,"Lecker"]];
-const S={db:null,user:null,sample:null,sampleImg:false,tab:"woche",week:isoWeek(new Date()),personen:[],gerichte:[],einkauf:[],wuensche:[],ausgaben:[],meinZiele:null,meinRegeln:null,meinGerichte:[],meinProdukte:[],meinTage:[],plan:null,angebote:null,vorschlag:null,sugg:null,bon:null,q:"",tagFilter:"",gView:"unsere",loaded:false,readOnly:false,bereich:"essen",ttab:"heute",tPlan:null,tEinheiten:[],tMess:[],sess:null,timerEnd:0};
+const S={db:null,user:null,sample:null,sampleImg:false,tab:"woche",week:isoWeek(new Date()),personen:[],gerichte:[],einkauf:[],wuensche:[],ausgaben:[],meinZiele:null,meinRegeln:null,meinGerichte:[],meinProdukte:[],meinTage:[],plan:null,tagesplan:null,angebote:null,vorschlag:null,sugg:null,bon:null,q:"",tagFilter:"",gView:"unsere",loaded:false,readOnly:false,bereich:"essen",ttab:"heute",tPlan:null,tEinheiten:[],tMess:[],sess:null,timerEnd:0};
+const rezOffen=new Set();
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safeUrl=u=>typeof u==="string"&&u.startsWith("https://")?u:"";
@@ -162,6 +163,26 @@ const age=p=>p.geburtsjahr?new Date().getFullYear()-Number(p.geburtsjahr):null;
 const gById=id=>S.gerichte.find(g=>g.id===id);
 function bedarfAktiv(p){return !!p.bedarf&&(!p.bedarfBis||p.bedarfBis>=new Date().toISOString().slice(0,10))}
 function avgRating(g){const v=Object.values(g.bewertung||{}).filter(Number);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
+
+/* ---------- Ganzer Tag: Kinder-Frühstück, Mittag, Snack zusätzlich zum Abendessen (tagesplan/<Woche>) ---------- */
+const MAHL=[["frueh","Frühstück Kinder"],["mittag","Mittag"],["snack","Snack"]];
+const numP=v=>{const n=Number(v);return v!=null&&v!==""&&isFinite(n)&&n>=0&&n<=200?Math.round(n):null};
+function tagSauber(t){const p=(t&&t.p)||{},plus={};for(const [w,l] of Object.entries((t&&t.plus)||{}))if(Array.isArray(l))plus[w]=l.filter(x=>x&&x.text).map(x=>({zu:["mittag","snack","abend"].includes(x.zu)?x.zu:"snack",text:String(x.text),g:numP(x.g)||0}));
+  return {frueh:String((t&&t.frueh)||""),mittag:String((t&&t.mittag)||""),snack:String((t&&t.snack)||""),p:{mittag:numP(p.mittag),snack:numP(p.snack),abend:numP(p.abend)},plus}}
+const hatTag=t=>!!t&&MAHL.some(([k])=>t[k]);
+const tpTag=k=>((S.tagesplan||{}).tage||{})[k]||null;
+const abendName=(k)=>{const e=(S.plan?.tage||{})[k]||{},g=e.gerichtId&&gById(e.gerichtId);return g?g.name:(e.text||"")};
+/* Zeilen eines Tages; wer = Person, deren persönliche Zusätze mit angezeigt werden */
+function tagZeilen(t,abend,wer){const zu=(m)=>wer?((t.plus||{})[wer]||[]).filter(x=>x.zu===m).map(x=>x.text).join(", "):"";
+  const z=(l,v,m)=>v?`<div style="margin-top:6px"><b>${l}:</b> ${esc(v)}${zu(m)?`<div style="font-size:14px;opacity:.85">+ für dich: ${esc(zu(m))}</div>`:""}</div>`:"";
+  return MAHL.map(([k,l])=>z(l,t[k],k)).join("")+z("Abend",abend,"abend")}
+/* Eiweiß-Summe des Tages in g für eine Person; null, wenn eine Mahlzeit keinen Wert hat */
+function tagEiweiss(t,wer){const p=(t&&t.p)||{},v=[p.mittag,p.snack,p.abend];if(v.some(x=>x==null))return null;return v.reduce((a,b)=>a+b,0)+((t.plus||{})[wer]||[]).reduce((a,x)=>a+(x.g||0),0)}
+function viewTage(){
+  const rows=DAYS.map(([k,n],i)=>{const t=tpTag(k);if(!hatTag(t))return "";
+    return `<details class="item" data-rez="tag-${k}"${rezOffen.has("tag-"+k)?" open":""} style="display:block"><summary style="cursor:pointer;font-weight:700">${n} · ${fmt(dayDate(S.week,i))}</summary>${tagZeilen(t,abendName(k),window.famWer?window.famWer():"")}<div style="margin-top:10px"><button class="ghost" data-day="${k}">Ändern</button></div></details>`}).join("");
+  return rows?`<h2>Ganzer Tag</h2><div class="list">${rows}</div>`:""}
+async function setTagesplan(tage,einkauf){const alt=S.tagesplan||{};const doc={tage:Object.assign({},alt.tage||{},tage),einkauf:[...new Set([...(alt.einkauf||[]),...(einkauf||[])])],geaendert:new Date().toISOString()};S.tagesplan=doc;await S.db.doc("tagesplan/"+S.week).set(doc)}
 
 /* ---------- Bereich Training (privat) ---------- */
 const NAV_TRAINING=`<button data-tab="heute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9v6M18 9v6M3 11v2M21 11v2M6 12h12"/></svg>Heute</button>
@@ -318,12 +339,13 @@ function viewWoche(){
     return `<button type="button" class="day${i===today?" today":""}" data-day="${k}"><span class="d">${n} · ${fmt(dayDate(S.week,i))}</span><span class="m${title?"":" empty"}">${title?esc(title):"+ eintragen"}</span><span class="chips">${chips}</span></button>`}).join("");
   const isNow=today>=0,tk=isNow?DAYS[today][0]:"",te=tage[tk]||{},tg=te.gerichtId&&gById(te.gerichtId);
   const hero=isNow?`<section class="hero"><div class="k">Heute, ${DAYS[today][1]}</div><div class="n">${tg?esc(tg.name):te.text?esc(te.text):"Noch nichts geplant"}</div>
-    <div class="row">${tg?`${tg.dauer?`<span class="chip">${esc(tg.dauer)} min</span>`:""}${tg.eiweiss?`<span class="chip">${esc(PROTEIN[tg.eiweiss]||"")}</span>`:""}<button data-rate-g="${esc(tg.id)}">Wie war's?</button>`:`<button class="acc" data-day="${tk}">Gericht wählen</button>`}</div>${tg&&tg.plus_martin&&window.famWer&&window.famWer()==="martin"?`<div style="margin-top:12px;font-size:14px;opacity:.92"><b>Für dich:</b> ${esc(tg.plus_martin)}</div>`:""}</section>`:"";
+    <div class="row">${tg?`${tg.dauer?`<span class="chip">${esc(tg.dauer)} min</span>`:""}${tg.eiweiss?`<span class="chip">${esc(PROTEIN[tg.eiweiss]||"")}</span>`:""}<button data-rate-g="${esc(tg.id)}">Wie war's?</button>`:`<button class="acc" data-day="${tk}">Gericht wählen</button>`}</div>${tg&&tg.plus_martin&&!hatTag(tpTag(tk))&&window.famWer&&window.famWer()==="martin"?`<div style="margin-top:12px;font-size:14px;opacity:.92"><b>Für dich:</b> ${esc(tg.plus_martin)}</div>`:""}${hatTag(tpTag(tk))?`<div style="margin-top:12px;font-size:15px;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent);padding-top:6px">${tagZeilen(tpTag(tk),"",window.famWer?window.famWer():"")}</div>`:""}</section>`:"";
   return `${hero}<div class="row" style="margin-top:18px;justify-content:space-between">
     <div class="row"><button class="ghost" data-act="wk-1" aria-label="Vorige Woche">‹</button><h3>KW ${esc(S.week.split("-W")[1])} · ${fmt(dayDate(S.week,0))}–${fmt(dayDate(S.week,6))}</h3><button class="ghost" data-act="wk+1" aria-label="Nächste Woche">›</button></div>
-    <div class="row">${S.sample?`<button class="pri" data-act="suggest">Woche vorschlagen</button>`:S.auftrag&&S.auftrag.status==="offen"?`<button class="pri" disabled>Auftrag liegt bei Claude …</button>`:`<button class="pri" data-act="auftrag">Woche von Claude planen lassen</button>`}</div></div>
+    <div class="row">${S.sample?`<button class="pri" data-act="suggest">Woche vorschlagen</button>`:S.auftrag&&S.auftrag.status==="offen"?`<button class="pri" disabled>Auftrag liegt bei Claude …</button>`:S.auftrag&&["erledigt","uebernommen"].includes(S.auftrag.status)?"":`<button class="pri" data-act="auftrag">Woche von Claude planen lassen</button>`}</div></div>
   <div class="week">${cards}</div>
   ${S.sugg?viewSugg():""}
+  ${viewTage()}
   ${viewWuensche()}
   <h2>Wochenbilanz</h2>${viewBilanz(tage)}
   ${viewAngebote()}
@@ -395,13 +417,12 @@ function viewSugg(){
   const s=S.sugg;if(s.loading)return `<div class="note" style="margin-top:12px">Claude plant die Woche …</div>`;
   if(s.error)return `<div class="note r" style="margin-top:12px">${esc(s.error)}</div>`;
   const rows=(s.tage||[]).map(t=>{const g=t.gerichtId&&gById(t.gerichtId);const n=DAYS.find(d=>d[0]===t.tag);if(!n)return"";
-    return `<div class="item sugg"><div class="grow"><span class="mute">${n[1]}</span><div class="t">${esc(g?g.name:t.idee)}${g?"":" <span class='chip'>neue Idee</span>"}</div><div class="mute">${esc(t.warum)}</div></div><button data-act="take" data-tag="${esc(t.tag)}">Übernehmen</button></div>`}).join("");
-  return `<h2>Vorschlag</h2><div class="list">${rows}</div>${s.hinweis?`<p class="mute">${esc(s.hinweis)}</p>`:""}<div class="row"><button class="pri" data-act="takeall">Alle übernehmen</button><button class="ghost" data-act="dropsugg">Verwerfen</button></div>`;
+    return `<div class="item sugg"><div class="grow"><span class="mute">${n[1]}</span><div class="t">${esc(g?g.name:t.idee)}${g?"":" <span class='chip'>neue Idee</span>"}</div><div class="mute">${esc(t.warum)}</div>${hatTag(t)?`<details data-rez="sugg-${esc(t.tag)}"${rezOffen.has("sugg-"+t.tag)?" open":""} style="margin-top:6px;font-size:15px"><summary style="cursor:pointer;font-weight:600;color:var(--green);padding:6px 0">Mittag, Snack und Kinder-Frühstück</summary>${tagZeilen(t,"",window.famWer?window.famWer():"")}</details>`:""}<div class="row" style="margin-top:8px"><button data-act="take" data-tag="${esc(t.tag)}">Übernehmen</button></div></div></div>`}).join("");
+  return `<h2>Vorschlag</h2>${s.hinweis?`<p class="mute">${esc(s.hinweis)}</p>`:""}<div class="row" style="margin-bottom:12px"><button class="pri" data-act="takeall">Alle übernehmen</button><button class="ghost" data-act="dropsugg">Verwerfen</button></div><div class="list">${rows}</div>`;
 }
 
 const istFest=g=>(g.tags||[]).includes("Festlich")&&g.status!=="vorschlag"&&g.status!=="abgelehnt";
 /* Rezept zum Lesen und Mitkochen; bleibt beim Neuzeichnen (z. B. nach dem Entsperren) offen */
-const rezOffen=new Set();
 function rezept(g){if(!g.notiz)return "";const z=String(g.zutaten||"").split("\n").map(x=>x.trim()).filter(Boolean);
   return `<details data-rez="${esc(g.id)}"${rezOffen.has(g.id)?" open":""} style="margin-top:8px"><summary style="cursor:pointer;font-weight:600;color:var(--green);padding:6px 0">Rezept</summary>${z.length?`<ul style="padding-left:20px;margin:6px 0">${z.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}<div style="white-space:pre-line;margin-top:6px">${esc(g.notiz)}</div></details>`}
 function viewGerichte(){
@@ -549,10 +570,16 @@ function dlgDay(k){
   const srt=[...S.gerichte].sort((a,b)=>a.name.localeCompare(b.name,"de"));
   const own=srt.filter(g=>g.status!=="vorschlag"&&g.status!=="abgelehnt"&&!istFest(g)).map(o).join(""),fest=srt.filter(istFest).map(o).join(""),vor=srt.filter(g=>g.status==="vorschlag").map(o).join("");
   const opts=`<optgroup label="Unsere Gerichte">${own}</optgroup>${fest?`<optgroup label="Festlich">${fest}</optgroup>`:""}${vor?`<optgroup label="Vorschläge zum Ausprobieren">${vor}</optgroup>`:""}`;
-  openDlg(`<h3>${n}</h3><label for="d-g">Gericht aus der Sammlung</label><select id="d-g" name="g"><option value="">–</option>${opts}</select>
+  openDlg(`<h3>${n}</h3><label for="d-g">Abendessen aus der Sammlung</label><select id="d-g" name="g"><option value="">–</option>${opts}</select>
    <label for="d-t">oder Freitext</label><input id="d-t" name="t" value="${esc(e.gerichtId?"":e.text)}" placeholder="z. B. Reste, auswärts, Geburtstag Oma">
+   ${MAHL.map(([m,l])=>`<label for="d-${m}">${l}</label><textarea id="d-${m}" name="${m}" style="min-height:56px">${esc((tpTag(k)||{})[m]||"")}</textarea>`).join("")}
    <div class="act"><button type="button" class="ghost" id="clrDay">Leeren</button><button value="cancel" formnovalidate class="ghost">Abbrechen</button><button value="save" class="pri">Speichern</button></div>`,
-  async fd=>{await setDay(k,{gerichtId:fd.get("g")||"",text:fd.get("g")?"":fd.get("t").trim()})});
+  async fd=>{const neu={gerichtId:fd.get("g")||"",text:fd.get("g")?"":fd.get("t").trim()};const t0=tpTag(k)||{},t=tagSauber(t0);let anders=false;
+    // Geänderte Mahlzeit: alter Eiweißwert und persönliche Zusätze passen nicht mehr
+    const weg=m=>{t.p[m]=null;for(const w of Object.keys(t.plus))t.plus[w]=t.plus[w].filter(x=>x.zu!==m);anders=true};
+    for(const [m] of MAHL){const v=String(fd.get(m)||"").trim();if(v!==(t0[m]||"")){t[m]=v;if(m==="frueh")anders=true;else weg(m)}}
+    if(hatTag(t0)&&(neu.gerichtId!==(e.gerichtId||"")||neu.text!==(e.gerichtId?"":(e.text||""))))weg("abend");
+    if(anders)await setTagesplan({[k]:t});await setDay(k,neu)});
   $("#clrDay").onclick=async()=>{await setDay(k,{gerichtId:"",text:""});$("#dlg").close()};
 }
 
@@ -593,7 +620,9 @@ Angebote: ${JSON.stringify(S.angebote||{})}`;
   }catch(e){S.sugg={error:e&&e.code==="not_granted"?"Claude-Vorschläge sind in dieser Ansicht nicht freigegeben.":e&&e.code==="rate_limited"?"Gerade zu viele Anfragen – bitte später noch einmal.":"Vorschlag fehlgeschlagen: "+((e&&e.message)||e)}}
   render();
 }
-async function takeSugg(tags){const tage={...(S.plan?.tage||{})};for(const t of S.sugg.tage.filter(t=>tags.includes(t.tag)))tage[t.tag]={gerichtId:t.gerichtId||"",text:t.gerichtId?"":t.idee};
+async function takeSugg(tags){const tage={...(S.plan?.tage||{})};
+  const neu={};for(const t of S.sugg.tage.filter(t=>tags.includes(t.tag)&&hatTag(t)))neu[t.tag]=tagSauber(t);if(Object.keys(neu).length)await setTagesplan(neu,S.sugg.einkauf);
+  for(const t of S.sugg.tage.filter(t=>tags.includes(t.tag)))tage[t.tag]={gerichtId:t.gerichtId||"",text:t.gerichtId?"":t.idee};
   await S.db.doc("plan/"+S.week).set({tage,geaendert:new Date().toISOString()});const wasA=S.sugg.auftrag;S.sugg.tage=S.sugg.tage.filter(t=>!tags.includes(t.tag));if(!S.sugg.tage.length){S.sugg=null;if(wasA&&S.auftrag)await S.db.doc("auftraege/"+S.week).update({status:"uebernommen"})}render()}
 
 /* ---------- Kassenbon ---------- */
@@ -661,7 +690,8 @@ function viewMein(){
   const tbl=(rows)=>`<div class="list">${rows.map(r=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(r[0])}</span><span class="mute" style="text-align:right">${esc(r[1])} · ${esc(r[2])}</span></div>`).join("")}</div>`;
   const R=S.meinRegeln||{};const li=a=>(Array.isArray(a)?a:[]).map(x=>`<li style="margin:4px 0">${esc(x)}</li>`).join("");
   return head+`
-  ${abend?`<div class="item" style="margin-top:10px"><div class="grow"><span class="mute">Heute Abend</span><div class="t">${esc(abend.name)}</div>${abend.naehr_martin&&window.famWer&&window.famWer()==="martin"?`<div class="mute">Deine Portion: ${esc(abend.naehr_martin.kcal)} kcal · ${esc(abend.naehr_martin.p)} g Eiweiß · ${esc(abend.naehr_martin.f)} g Fett</div>`:""}${abend.plus_martin&&window.famWer&&window.famWer()==="martin"?`<div style="font-size:14px;margin-top:4px"><b>Für dich:</b> ${esc(abend.plus_martin)}</div>`:""}</div></div>`:""}
+  ${abend&&!hatTag(tpTag(tk))?`<div class="item" style="margin-top:10px"><div class="grow"><span class="mute">Heute Abend</span><div class="t">${esc(abend.name)}</div>${abend.naehr_martin&&window.famWer&&window.famWer()==="martin"?`<div class="mute">Deine Portion: ${esc(abend.naehr_martin.kcal)} kcal · ${esc(abend.naehr_martin.p)} g Eiweiß · ${esc(abend.naehr_martin.f)} g Fett</div>`:""}${abend.plus_martin&&window.famWer&&window.famWer()==="martin"?`<div style="font-size:14px;margin-top:4px"><b>Für dich:</b> ${esc(abend.plus_martin)}</div>`:""}</div></div>`:""}
+  ${isoWeek(new Date())===S.week&&hatTag(tpTag(tk))?(()=>{const T=tpTag(tk),wer=window.famWer?window.famWer():"",g=tagEiweiss(T,wer),ziel=Number(z.protein_g)||0;return `<div class="item" style="margin-top:10px;display:block"><span class="t">Dein Tag heute</span>${tagZeilen(Object.assign({},T,{frueh:""}),abendName(tk),wer)}<div class="mute" style="margin-top:8px">${g==null?"Eiweiß-Summe nicht berechenbar, weil eine Mahlzeit geändert wurde.":`Eiweiß laut Plan ca. ${g} g${ziel?` von ${ziel} g`:""}${ziel&&g<ziel-15?` – es fehlen ca. ${ziel-g} g, z. B. ${Math.ceil((ziel-g)/12*10)*10} g Magerquark`:""}`}</div></div>`})():""}
   <section class="hero" style="margin-top:10px"><div class="k">Heute · Baukasten</div><div class="n" style="font-size:24px">${a>=(z.anker||4)?"Eiweiß-Ziel erreicht":"Noch "+((z.anker||4)-a)+" Eiweiß-Anker"}</div><div class="mute" style="color:var(--forestink);opacity:.8">Ziel ca. ${esc(z.kcal_streng||"")}–${esc(z.kcal_haltbar||"")} kcal · ${esc(z.protein_g||"")} g Eiweiß · Essfenster ${esc(z.essfenster||"")}</div></section>
   <div class="bal" style="margin-top:12px">
    ${counter("Eiweiß-Anker (je ≈ 39 g)","anker",a,z.anker||4,"Wird gezählt, nicht gewogen.")}
@@ -785,7 +815,7 @@ document.getElementById("view").addEventListener("click",async e=>{
   if(a==="take")return takeSugg([t.dataset.tag]);
   if(a==="takeall")return takeSugg(S.sugg.tage.map(x=>x.tag));
   if(a==="dropsugg"){const wasA=S.sugg&&S.sugg.auftrag;S.sugg=null;if(wasA&&S.auftrag)await S.db.doc("auftraege/"+S.week).update({status:"verworfen"});return render()}
-  if(a==="auftrag"){await S.db.doc("auftraege/"+S.week).set({typ:"wochenvorschlag",woche:S.week,status:"offen",erstellt:new Date().toISOString(),von:window.famWer?window.famWer():""});setStatus("Auftrag an Claude gesendet");return}
+  if(a==="auftrag"){await S.db.doc("auftraege/"+S.week).set({typ:"wochenvorschlag",woche:S.week,status:"offen",erstellt:new Date().toISOString(),von:window.famWer?window.famWer():""});setStatus("Auftrag gespeichert – Claude plant am Sonntagabend");return}
   if(a==="famBildDel"){if(!t.dataset.sure){t.dataset.sure="1";t.textContent="Wirklich entfernen?";return}return await S.db.doc("info/familienbild").delete()}
   if(a==="tsave")return await tSave();
   if(a==="tcancel"){if(!t.dataset.sure){t.dataset.sure="1";t.textContent="Wirklich verwerfen?";return}S.sess=null;S.timerEnd=0;tSaveDraft();return render()}
@@ -801,6 +831,7 @@ document.getElementById("view").addEventListener("click",async e=>{
   if(a==="cleardone"){for(const x of S.einkauf.filter(x=>x.erledigt))await S.db.collection("einkauf").doc(x.id).delete();return}
   if(a==="fromplan"){const have=new Set(S.einkauf.filter(x=>!x.erledigt).map(x=>x.text.toLowerCase()));let n=0;
     for(const [k] of DAYS){const g=gById((S.plan?.tage||{})[k]?.gerichtId);if(!g)continue;for(const z of (g.zutaten||"").split("\n").map(s=>s.trim()).filter(Boolean)){if(have.has(z.toLowerCase()))continue;have.add(z.toLowerCase());await S.db.collection("einkauf").add({text:z,erledigt:false,markt:"",erstellt:Date.now(),quelle:g.name});n++}}
+    for(const z of ((S.tagesplan||{}).einkauf||[])){if(have.has(z.toLowerCase()))continue;have.add(z.toLowerCase());await S.db.collection("einkauf").add({text:z,erledigt:false,markt:"",erstellt:Date.now(),quelle:"Tagesplan"});n++}
     setStatus(n?n+" Zutaten übernommen":"Keine neuen Zutaten im Plan");return}
   }catch(err){setStatus(errText(err),true)}
 });
@@ -830,18 +861,19 @@ document.getElementById("view").addEventListener("submit",async e=>{
   try{await S.db.collection("einkauf").add({text:t,markt:$("#ekMarkt").value,erledigt:false,erstellt:Date.now()});$("#ekText").value="";$("#ekText").focus()}catch(err){setStatus(errText(err),true)}});
 
 /* ---------- Daten ---------- */
-let unPlan=null,unAng=null,unAuf=null;
+let unPlan=null,unAng=null,unAuf=null,unTag=null;
 // iOS hält die App tagelang im Speicher: beim Zurückkehren an einem neuen Tag Woche und „Heute“ nachziehen
 let tagZuletzt=isoD(new Date());
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="visible"||!S.db)return;const jetzt=isoD(new Date());if(jetzt===tagZuletzt)return;
   const alt=isoWeek(new Date(tagZuletzt+"T12:00:00")),neu=isoWeek(new Date());tagZuletzt=jetzt;if(S.week===alt&&neu!==alt){S.week=neu;subPlan()}render()});
-function subPlan(){if(unPlan)unPlan();if(unAng)unAng();if(unAuf)unAuf();S.plan=null;S.angebote=null;S.auftrag=null;if(S.sugg&&S.sugg.auftrag)S.sugg=null;
+function subPlan(){if(unPlan)unPlan();if(unAng)unAng();if(unAuf)unAuf();if(unTag)unTag();S.tagesplan=null;S.plan=null;S.angebote=null;S.auftrag=null;if(S.sugg&&S.sugg.auftrag)S.sugg=null;
   unAuf=S.db.doc("auftraege/"+S.week).onSnapshot(s=>{const a=s.exists?s.data():null;S.auftrag=a;
     if(a&&a.status==="erledigt"&&a.ergebnis&&Array.isArray(a.ergebnis.tage)&&(!S.sugg||S.sugg.auftrag)){
-      const tage=a.ergebnis.tage.filter(t=>t&&DAYS.some(d=>d[0]===t.tag)).map(t=>({tag:t.tag,gerichtId:gById(t.gerichtId)?t.gerichtId:"",idee:String(t.idee||""),warum:String(t.warum||"")}));
-      S.sugg=tage.length?{tage,hinweis:String(a.ergebnis.hinweis||""),auftrag:true}:null}
+      const tage=a.ergebnis.tage.filter(t=>t&&DAYS.some(d=>d[0]===t.tag)).map(t=>({tag:t.tag,gerichtId:gById(t.gerichtId)?t.gerichtId:"",idee:String(t.idee||""),warum:String(t.warum||""),...tagSauber(t)}));
+      S.sugg=tage.length?{tage,einkauf:(Array.isArray(a.ergebnis.einkauf)?a.ergebnis.einkauf:[]).map(String),hinweis:String(a.ergebnis.hinweis||""),auftrag:true}:null}
     else if(S.sugg&&S.sugg.auftrag&&(!a||a.status!=="erledigt"))S.sugg=null;
     render()},onErr);
+  unTag=S.db.doc("tagesplan/"+S.week).onSnapshot(s=>{S.tagesplan=s.exists?s.data():null;render()},onErr);
   unPlan=S.db.doc("plan/"+S.week).onSnapshot(s=>{S.plan=s.exists?s.data():null;render()},onErr);
   unAng=S.db.doc("angebote/"+S.week).onSnapshot(s=>{S.angebote=s.exists?s.data():null;render()},onErr)}
 function onErr(e){setStatus(e&&e.code==="revoked"?"Zugriff beendet":"Verbindung gestört",true)}
