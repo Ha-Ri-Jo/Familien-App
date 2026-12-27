@@ -164,23 +164,27 @@ const gById=id=>S.gerichte.find(g=>g.id===id);
 function bedarfAktiv(p){return !!p.bedarf&&(!p.bedarfBis||p.bedarfBis>=new Date().toISOString().slice(0,10))}
 function avgRating(g){const v=Object.values(g.bewertung||{}).filter(Number);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
 
-/* ---------- Ganzer Tag: Kinder-Frühstück, Mittag, Snack zusätzlich zum Abendessen (tagesplan/<Woche>) ---------- */
-const MAHL=[["frueh","Frühstück Kinder"],["mittag","Mittag"],["snack","Snack"]];
+/* ---------- Ganzer Tag: übrige Mahlzeiten zum Hauptgericht (tagesplan/<Woche>) ----------
+   plan.tage[k].zeit = "mittag" (Standard) oder "abend": wann das Hauptgericht gegessen wird; die jeweils andere Mahlzeit steht als Text im tagesplan */
+const MAHL=[["frueh","Frühstück Kinder"],["mittag","Mittag"],["snack","Snack"],["abend","Abend"]];
+const zeitVon=e=>e&&e.zeit==="abend"?"abend":"mittag",andereZeit=z=>z==="abend"?"mittag":"abend",ZEIT={mittag:"mittags",abend:"abends"};
+const planZeit=k=>zeitVon((S.plan?.tage||{})[k]);
+/* Hauptgericht von mittags auf abends legen (oder zurück): Texte, Eiweißwerte und persönliche Zusätze wandern mit */
+function zeitTausch(t){const n=tagSauber(t),um=z=>z==="mittag"?"abend":z==="abend"?"mittag":z;[n.mittag,n.abend]=[n.abend,n.mittag];[n.p.mittag,n.p.abend]=[n.p.abend,n.p.mittag];for(const w of Object.keys(n.plus))n.plus[w].forEach(x=>{x.zu=um(x.zu)});return n}
 const numP=v=>{const n=Number(v);return v!=null&&v!==""&&isFinite(n)&&n>=0&&n<=200?Math.round(n):null};
 function tagSauber(t){const p=(t&&t.p)||{},plus={};for(const [w,l] of Object.entries((t&&t.plus)||{}))if(Array.isArray(l))plus[w]=l.filter(x=>x&&x.text).map(x=>({zu:["mittag","snack","abend"].includes(x.zu)?x.zu:"snack",text:String(x.text),g:numP(x.g)||0}));
-  return {frueh:String((t&&t.frueh)||""),mittag:String((t&&t.mittag)||""),snack:String((t&&t.snack)||""),p:{mittag:numP(p.mittag),snack:numP(p.snack),abend:numP(p.abend)},plus}}
+  return {frueh:String((t&&t.frueh)||""),mittag:String((t&&t.mittag)||""),snack:String((t&&t.snack)||""),abend:String((t&&t.abend)||""),p:{mittag:numP(p.mittag),snack:numP(p.snack),abend:numP(p.abend)},plus}}
 const hatTag=t=>!!t&&MAHL.some(([k])=>t[k]);
 const tpTag=k=>((S.tagesplan||{}).tage||{})[k]||null;
-const abendName=(k)=>{const e=(S.plan?.tage||{})[k]||{},g=e.gerichtId&&gById(e.gerichtId);return g?g.name:(e.text||"")};
-/* Zeilen eines Tages; wer = Person, deren persönliche Zusätze mit angezeigt werden */
-function tagZeilen(t,abend,wer){const zu=(m)=>wer?((t.plus||{})[wer]||[]).filter(x=>x.zu===m).map(x=>x.text).join(", "):"";
-  const z=(l,v,m)=>v?`<div style="margin-top:6px"><b>${l}:</b> ${esc(v)}${zu(m)?`<div style="font-size:14px;opacity:.85">+ für dich: ${esc(zu(m))}</div>`:""}</div>`:"";
-  return MAHL.map(([k,l])=>z(l,t[k],k)).join("")+z("Abend",abend,"abend")}
+const hauptName=(k)=>{const e=(S.plan?.tage||{})[k]||{},g=e.gerichtId&&gById(e.gerichtId);return g?g.name:(e.text||"")};
+/* Zeilen eines Tages; haupt = Name des Hauptgerichts, zeit = wann es gegessen wird, wer = Person, deren Zusätze mit angezeigt werden */
+function tagZeilen(t,haupt,zeit,wer){const zu=(m)=>wer?((t.plus||{})[wer]||[]).filter(x=>x.zu===m).map(x=>x.text).join(", "):"";
+  return MAHL.map(([k,l])=>{const v=k===zeit?haupt:t[k];return v?`<div style="margin-top:6px"><b>${l}:</b> ${k===zeit?`<b>${esc(v)}</b>`:esc(v)}${zu(k)?`<div style="font-size:14px;opacity:.85">+ für dich: ${esc(zu(k))}</div>`:""}</div>`:""}).join("")}
 /* Eiweiß-Summe des Tages in g für eine Person; null, wenn eine Mahlzeit keinen Wert hat */
 function tagEiweiss(t,wer){const p=(t&&t.p)||{},v=[p.mittag,p.snack,p.abend];if(v.some(x=>x==null))return null;return v.reduce((a,b)=>a+b,0)+((t.plus||{})[wer]||[]).reduce((a,x)=>a+(x.g||0),0)}
 function viewTage(){
   const rows=DAYS.map(([k,n],i)=>{const t=tpTag(k);if(!hatTag(t))return "";
-    return `<details class="item" data-rez="tag-${k}"${rezOffen.has("tag-"+k)?" open":""} style="display:block"><summary style="cursor:pointer;font-weight:700">${n} · ${fmt(dayDate(S.week,i))}</summary>${tagZeilen(t,abendName(k),window.famWer?window.famWer():"")}<div style="margin-top:10px"><button class="ghost" data-day="${k}">Ändern</button></div></details>`}).join("");
+    return `<details class="item" data-rez="tag-${k}"${rezOffen.has("tag-"+k)?" open":""} style="display:block"><summary style="cursor:pointer;font-weight:700">${n} · ${fmt(dayDate(S.week,i))}</summary>${tagZeilen(t,hauptName(k),planZeit(k),window.famWer?window.famWer():"")}<div style="margin-top:10px"><button class="ghost" data-day="${k}">Ändern</button></div></details>`}).join("");
   return rows?`<h2>Ganzer Tag</h2><div class="list">${rows}</div>`:""}
 async function setTagesplan(tage,einkauf){const alt=S.tagesplan||{};const doc={tage:Object.assign({},alt.tage||{},tage),einkauf:[...new Set([...(alt.einkauf||[]),...(einkauf||[])])],geaendert:new Date().toISOString()};S.tagesplan=doc;await S.db.doc("tagesplan/"+S.week).set(doc)}
 
@@ -336,12 +340,12 @@ function viewWoche(){
   const cards=DAYS.map(([k,n],i)=>{const e=tage[k]||{};const g=e.gerichtId&&gById(e.gerichtId);
     const title=g?g.name:(e.text||"");
     const chips=g?[g.eiweiss&&`<span class="chip ${g.eiweiss==="huelsen"||g.eiweiss==="fisch"?"g":""}">${esc(PROTEIN[g.eiweiss]||"")}</span>`,g.gemuese&&`<span class="chip g">Gemüse</span>`,(g.tags||[]).includes("schnell")&&`<span class="chip r">schnell</span>`].filter(Boolean).join(""):"";
-    return `<button type="button" class="day${i===today?" today":""}" data-day="${k}"><span class="d">${n} · ${fmt(dayDate(S.week,i))}</span><span class="m${title?"":" empty"}">${title?esc(title):"+ eintragen"}</span><span class="chips">${chips}</span></button>`}).join("");
+    return `<button type="button" class="day${i===today?" today":""}" data-day="${k}"><span class="d">${n} · ${fmt(dayDate(S.week,i))}</span><span class="m${title?"":" empty"}">${title?esc(title):"+ eintragen"}</span><span class="chips">${title&&zeitVon(e)==="abend"?`<span class="chip">abends</span>`:""}${chips}</span></button>`}).join("");
   const isNow=today>=0,tk=isNow?DAYS[today][0]:"",te=tage[tk]||{},tg=te.gerichtId&&gById(te.gerichtId);
-  const hero=isNow?`<section class="hero"><div class="k">Heute, ${DAYS[today][1]}</div><div class="n">${tg?esc(tg.name):te.text?esc(te.text):"Noch nichts geplant"}</div>
-    <div class="row">${tg?`${tg.dauer?`<span class="chip">${esc(tg.dauer)} min</span>`:""}${tg.eiweiss?`<span class="chip">${esc(PROTEIN[tg.eiweiss]||"")}</span>`:""}<button data-rate-g="${esc(tg.id)}">Wie war's?</button>`:`<button class="acc" data-day="${tk}">Gericht wählen</button>`}</div>${tg&&tg.plus_martin&&!hatTag(tpTag(tk))&&window.famWer&&window.famWer()==="martin"?`<div style="margin-top:12px;font-size:14px;opacity:.92"><b>Für dich:</b> ${esc(tg.plus_martin)}</div>`:""}${hatTag(tpTag(tk))?`<div style="margin-top:12px;font-size:15px;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent);padding-top:6px">${tagZeilen(tpTag(tk),"",window.famWer?window.famWer():"")}</div>`:""}</section>`:"";
+  const title0=tg||te.text;const hero=isNow?`<section class="hero"><div class="k">Heute, ${DAYS[today][1]}${title0?" · "+ZEIT[planZeit(tk)]:""}</div><div class="n">${tg?esc(tg.name):te.text?esc(te.text):"Noch nichts geplant"}</div>
+    <div class="row">${tg?`${tg.dauer?`<span class="chip">${esc(tg.dauer)} min</span>`:""}${tg.eiweiss?`<span class="chip">${esc(PROTEIN[tg.eiweiss]||"")}</span>`:""}<button data-rate-g="${esc(tg.id)}">Wie war's?</button>`:`<button class="acc" data-day="${tk}">Gericht wählen</button>`}</div>${tg&&tg.plus_martin&&!hatTag(tpTag(tk))&&window.famWer&&window.famWer()==="martin"?`<div style="margin-top:12px;font-size:14px;opacity:.92"><b>Für dich:</b> ${esc(tg.plus_martin)}</div>`:""}${hatTag(tpTag(tk))?`<div style="margin-top:12px;font-size:15px;border-top:1px solid color-mix(in srgb,currentColor 25%,transparent);padding-top:6px">${tagZeilen(tpTag(tk),hauptName(tk),planZeit(tk),window.famWer?window.famWer():"")}</div>`:""}</section>`:"";
   const nx=isNow&&S.naechste&&S.naechste.status==="erledigt"&&((S.naechste.ergebnis||{}).tage||[]).length?shiftWeek(S.week,1):"";
-  const neu=nx?`<div class="note" id="neuerPlan" style="margin-top:10px"><b>Neuer Wochenplan für KW ${esc(nx.split("-W")[1])}</b><div style="margin:4px 0 10px">Abendessen, Mittag, Snack und Kinder-Frühstück für ${fmt(dayDate(nx,0))}–${fmt(dayDate(nx,6))} liegen bereit.</div><button class="pri" data-act="wk+1">Plan ansehen</button></div>`:"";
+  const neu=nx?`<div class="note" id="neuerPlan" style="margin-top:10px"><b>Neuer Wochenplan für KW ${esc(nx.split("-W")[1])}</b><div style="margin:4px 0 10px">Alle Mahlzeiten für ${fmt(dayDate(nx,0))}–${fmt(dayDate(nx,6))} liegen bereit.</div><button class="pri" data-act="wk+1">Plan ansehen</button></div>`:"";
   return `${neu}${hero}<div class="row" style="margin-top:18px;justify-content:space-between">
     <div class="row"><button class="ghost" data-act="wk-1" aria-label="Vorige Woche">‹</button><h3>KW ${esc(S.week.split("-W")[1])} · ${fmt(dayDate(S.week,0))}–${fmt(dayDate(S.week,6))}</h3><button class="ghost" data-act="wk+1" aria-label="Nächste Woche">›</button></div>
     <div class="row">${S.sample?`<button class="pri" data-act="suggest">Woche vorschlagen</button>`:S.auftrag&&S.auftrag.status==="offen"?`<button class="pri" disabled>Auftrag liegt bei Claude …</button>`:S.auftrag&&["erledigt","uebernommen"].includes(S.auftrag.status)?"":`<button class="pri" data-act="auftrag">Woche von Claude planen lassen</button>`}</div></div>
@@ -419,9 +423,16 @@ function viewSugg(){
   const s=S.sugg;if(s.loading)return `<div class="note" style="margin-top:12px">Claude plant die Woche …</div>`;
   if(s.error)return `<div class="note r" style="margin-top:12px">${esc(s.error)}</div>`;
   const rows=(s.tage||[]).map(t=>{const g=t.gerichtId&&gById(t.gerichtId);const n=DAYS.find(d=>d[0]===t.tag);if(!n)return"";
-    return `<div class="item sugg"><div class="grow"><span class="mute">${n[1]} · Abendessen</span><div class="t">${esc(g?g.name:t.idee)}${g?"":" <span class='chip'>neue Idee</span>"}</div><div class="mute">${esc(t.warum)}</div>${hatTag(t)?`<div style="margin-top:8px;font-size:15px">${tagZeilen(t,g?g.name:t.idee,window.famWer?window.famWer():"")}</div>`:""}<div class="row" style="margin-top:8px"><button data-act="take" data-tag="${esc(t.tag)}">Übernehmen</button></div></div></div>`}).join("");
+    return `<div class="item sugg"><div class="grow"><span class="mute">${n[1]} · ${fmt(dayDate(S.week,DAYS.indexOf(n)))} · ${ZEIT[zeitVon(t)]}</span><div class="t">${esc(g?g.name:t.idee)}${g?"":" <span class='chip'>neue Idee</span>"}</div><div class="mute">${esc(t.warum)}</div>${hatTag(t)?`<div style="margin-top:8px;font-size:15px">${tagZeilen(t,g?g.name:t.idee,zeitVon(t),window.famWer?window.famWer():"")}</div>`:""}<div class="row" style="margin-top:8px"><button data-act="take" data-tag="${esc(t.tag)}">Übernehmen</button><button class="ghost" data-act="suggedit" data-tag="${esc(t.tag)}">Ändern</button>${s.tage.length>1?`<select data-tausch="${esc(t.tag)}" aria-label="${n[1]}: auf anderen Tag legen" style="width:auto;flex:1 1 130px;min-height:44px"><option value="">Tag tauschen …</option>${DAYS.filter(d=>d[0]!==t.tag&&s.tage.some(x=>x.tag===d[0])).map(d=>`<option value="${d[0]}">mit ${d[1]}</option>`).join("")}</select>`:""}</div></div></div>`}).join("");
   return `<h2>Vorschlag</h2>${s.hinweis?`<p class="mute">${esc(s.hinweis)}</p>`:""}<div class="row" style="margin-bottom:12px"><button class="pri" data-act="takeall">Alle übernehmen</button><button class="ghost" data-act="dropsugg">Verwerfen</button></div><div class="list">${rows}</div>`;
 }
+
+/* Änderungen am Vorschlag im Auftrag speichern, damit alle dasselbe sehen */
+async function suggSpeichern(){const s=S.sugg;s.tage.sort((a,b)=>DAYS.findIndex(d=>d[0]===a.tag)-DAYS.findIndex(d=>d[0]===b.tag));render();
+  if(s.auftrag&&S.auftrag&&S.auftrag.ergebnis)await S.db.doc("auftraege/"+S.week).update({ergebnis:{tage:s.tage}})}
+/* Zwei Tage tauschen; das Kinder-Frühstück (Brotdose) bleibt am Wochentag */
+async function suggTausch(a,b){const x=S.sugg.tage.find(t=>t.tag===a),y=S.sugg.tage.find(t=>t.tag===b);if(!x||!y)return;
+  S.sugg.tage=S.sugg.tage.map(t=>t===x?{...y,tag:a,frueh:x.frueh}:t===y?{...x,tag:b,frueh:y.frueh}:t);await suggSpeichern();setStatus("Tage getauscht")}
 
 const istFest=g=>(g.tags||[]).includes("Festlich")&&g.status!=="vorschlag"&&g.status!=="abgelehnt";
 /* Rezept zum Lesen und Mitkochen; bleibt beim Neuzeichnen (z. B. nach dem Entsperren) offen */
@@ -566,24 +577,37 @@ function dlgPerson(p){
     const id=p.id||body.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||undefined;await S.db.collection("personen").doc(id).set(body)});
 }
 
-function dlgDay(k){
-  const e=(S.plan?.tage||{})[k]||{};const n=DAYS.find(d=>d[0]===k)[1];
+function dlgDay(k,vorschlag){
+  const sv=vorschlag&&S.sugg&&S.sugg.tage.find(t=>t.tag===k);if(vorschlag&&!sv)return;
+  const e=sv?{gerichtId:sv.gerichtId,text:sv.idee,zeit:sv.zeit}:((S.plan?.tage||{})[k]||{});const t0=(sv?tagSauber(sv):tpTag(k))||{};const n=DAYS.find(d=>d[0]===k)[1],z0=zeitVon(e);
   const o=g=>`<option value="${esc(g.id)}"${e.gerichtId===g.id?" selected":""}>${esc(g.name)}</option>`;
   const srt=[...S.gerichte].sort((a,b)=>a.name.localeCompare(b.name,"de"));
   const own=srt.filter(g=>g.status!=="vorschlag"&&g.status!=="abgelehnt"&&!istFest(g)).map(o).join(""),fest=srt.filter(istFest).map(o).join(""),vor=srt.filter(g=>g.status==="vorschlag").map(o).join("");
   const opts=`<optgroup label="Unsere Gerichte">${own}</optgroup>${fest?`<optgroup label="Festlich">${fest}</optgroup>`:""}${vor?`<optgroup label="Vorschläge zum Ausprobieren">${vor}</optgroup>`:""}`;
-  openDlg(`<h3>${n}</h3><label for="d-g">Abendessen aus der Sammlung</label><select id="d-g" name="g"><option value="">–</option>${opts}</select>
+  const feld=(m,l,v)=>`<label for="d-${m}">${l}</label><textarea id="d-${m}" name="${m}" style="min-height:56px">${esc(v||"")}</textarea>`;
+  const andereL=z=>z==="abend"?"Mittag (kalt oder leicht)":"Abend (kalt oder leicht)";
+  openDlg(`<h3>${n}${sv?" · Vorschlag":""}</h3><label for="d-g">Hauptgericht aus der Sammlung</label><select id="d-g" name="g"><option value="">–</option>${opts}</select>
    <label for="d-t">oder Freitext</label><input id="d-t" name="t" value="${esc(e.gerichtId?"":e.text)}" placeholder="z. B. Reste, auswärts, Geburtstag Oma">
-   ${MAHL.map(([m,l])=>`<label for="d-${m}">${l}</label><textarea id="d-${m}" name="${m}" style="min-height:56px">${esc((tpTag(k)||{})[m]||"")}</textarea>`).join("")}
-   <div class="act"><button type="button" class="ghost" id="clrDay">Leeren</button><button value="cancel" formnovalidate class="ghost">Abbrechen</button><button value="save" class="pri">Speichern</button></div>`,
-  async fd=>{const neu={gerichtId:fd.get("g")||"",text:fd.get("g")?"":fd.get("t").trim()};const t0=tpTag(k)||{},t=tagSauber(t0);let anders=false;
+   <label for="d-z">Wann esst ihr das?</label><select id="d-z" name="z"><option value="mittag">mittags</option><option value="abend"${z0==="abend"?" selected":""}>abends</option></select>
+   ${sv?"":`<label for="d-v">Auf einen anderen Tag legen</label><select id="d-v" name="v"><option value="">nicht verschieben</option>${DAYS.filter(d=>d[0]!==k).map(d=>`<option value="${d[0]}">mit ${d[1]} tauschen</option>`).join("")}</select>`}
+   ${feld("frueh","Frühstück Kinder",t0.frueh)}<label for="d-andere" id="d-al">${andereL(z0)}</label><textarea id="d-andere" name="andere" style="min-height:56px">${esc(t0[andereZeit(z0)]||"")}</textarea>${feld("snack","Snack",t0.snack)}
+   <div class="act">${sv?"":`<button type="button" class="ghost" id="clrDay">Leeren</button>`}<button value="cancel" formnovalidate class="ghost">Abbrechen</button><button value="save" class="pri">Speichern</button></div>`,
+  async fd=>{const z=zeitVon({zeit:fd.get("z")}),az=andereZeit(z);let neu={gerichtId:fd.get("g")||"",text:fd.get("g")?"":fd.get("t").trim(),zeit:z};
+    let t=z===z0?tagSauber(t0):zeitTausch(t0),anders=z!==z0&&hatTag(t0);t[z]="";
     // Geänderte Mahlzeit: alter Eiweißwert und persönliche Zusätze passen nicht mehr
     const weg=m=>{t.p[m]=null;for(const w of Object.keys(t.plus))t.plus[w]=t.plus[w].filter(x=>x.zu!==m);anders=true};
-    for(const [m] of MAHL){const v=String(fd.get(m)||"").trim();if(v!==(t0[m]||"")){t[m]=v;if(m==="frueh")anders=true;else weg(m)}}
-    if(hatTag(t0)&&(neu.gerichtId!==(e.gerichtId||"")||neu.text!==(e.gerichtId?"":(e.text||""))))weg("abend");
+    for(const [m,f] of [["frueh","frueh"],["snack","snack"],[az,"andere"]]){const v=String(fd.get(f)||"").trim();if(v!==(t[m]||"")){t[m]=v;if(m==="frueh")anders=true;else weg(m)}}
+    const wechsel=neu.gerichtId!==(e.gerichtId||"")||neu.text!==(e.gerichtId?"":(e.text||""));if(wechsel&&(sv||hatTag(t0)))weg(z);
+    if(sv){S.sugg.tage=S.sugg.tage.map(x=>x===sv||x.tag===k?{tag:k,gerichtId:neu.gerichtId,idee:neu.text,zeit:z,warum:wechsel?"":x.warum,...t}:x);return suggSpeichern()}
+    const v=fd.get("v");if(v)return planTausch(k,v,neu,t);
     if(anders)await setTagesplan({[k]:t});await setDay(k,neu)});
-  $("#clrDay").onclick=async()=>{await setDay(k,{gerichtId:"",text:""});$("#dlg").close()};
+  $("#d-z").onchange=()=>{$("#d-al").textContent=andereL($("#d-z").value)};
+  if(!sv)$("#clrDay").onclick=async()=>{await setDay(k,{gerichtId:"",text:""});$("#dlg").close()};
 }
+/* Eingetragenen Tag mit einem anderen tauschen; das Kinder-Frühstück (Brotdose) bleibt am Wochentag */
+async function planTausch(a,b,neu,t){const pl={...(S.plan?.tage||{})},leer={gerichtId:"",text:""};const alt=pl[b]||leer,tb=tagSauber(tpTag(b));pl[a]=alt;pl[b]=neu;
+  if(hatTag(t)||hatTag(tb))await setTagesplan({[a]:{...tb,frueh:t.frueh},[b]:{...t,frueh:tb.frueh}});
+  await S.db.doc("plan/"+S.week).set({tage:pl,geaendert:new Date().toISOString()});setStatus("Tage getauscht")}
 
 async function setDay(k,val){const ref=S.db.doc("plan/"+S.week);
   const tage={...(S.plan?.tage||{}),[k]:val};await ref.set({tage,geaendert:new Date().toISOString()})}
@@ -624,8 +648,8 @@ Angebote: ${JSON.stringify(S.angebote||{})}`;
 }
 async function takeSugg(tags){const tage={...(S.plan?.tage||{})};
   const neu={};for(const t of S.sugg.tage.filter(t=>tags.includes(t.tag)&&hatTag(t)))neu[t.tag]=tagSauber(t);if(Object.keys(neu).length)await setTagesplan(neu,S.sugg.einkauf);
-  for(const t of S.sugg.tage.filter(t=>tags.includes(t.tag)))tage[t.tag]={gerichtId:t.gerichtId||"",text:t.gerichtId?"":t.idee};
-  await S.db.doc("plan/"+S.week).set({tage,geaendert:new Date().toISOString()});const wasA=S.sugg.auftrag;S.sugg.tage=S.sugg.tage.filter(t=>!tags.includes(t.tag));if(!S.sugg.tage.length){S.sugg=null;if(wasA&&S.auftrag)await S.db.doc("auftraege/"+S.week).update({status:"uebernommen"})}render()}
+  for(const t of S.sugg.tage.filter(t=>tags.includes(t.tag)))tage[t.tag]={gerichtId:t.gerichtId||"",text:t.gerichtId?"":t.idee,zeit:zeitVon(t)};
+  await S.db.doc("plan/"+S.week).set({tage,geaendert:new Date().toISOString()});const wasA=S.sugg.auftrag;S.sugg.tage=S.sugg.tage.filter(t=>!tags.includes(t.tag));if(!S.sugg.tage.length){S.sugg=null;if(wasA&&S.auftrag)await S.db.doc("auftraege/"+S.week).update({status:"uebernommen"})}else if(wasA)await suggSpeichern();render()}
 
 /* ---------- Kassenbon ---------- */
 async function resizeImg(file){const bmp=await createImageBitmap(file);const sc=Math.min(1,1600/Math.max(bmp.width,bmp.height));const c=document.createElement("canvas");c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error("Bild nicht lesbar")),"image/jpeg",0.85))}
@@ -692,8 +716,8 @@ function viewMein(){
   const tbl=(rows)=>`<div class="list">${rows.map(r=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(r[0])}</span><span class="mute" style="text-align:right">${esc(r[1])} · ${esc(r[2])}</span></div>`).join("")}</div>`;
   const R=S.meinRegeln||{};const li=a=>(Array.isArray(a)?a:[]).map(x=>`<li style="margin:4px 0">${esc(x)}</li>`).join("");
   return head+`
-  ${abend&&!hatTag(tpTag(tk))?`<div class="item" style="margin-top:10px"><div class="grow"><span class="mute">Heute Abend</span><div class="t">${esc(abend.name)}</div>${abend.naehr_martin&&window.famWer&&window.famWer()==="martin"?`<div class="mute">Deine Portion: ${esc(abend.naehr_martin.kcal)} kcal · ${esc(abend.naehr_martin.p)} g Eiweiß · ${esc(abend.naehr_martin.f)} g Fett</div>`:""}${abend.plus_martin&&window.famWer&&window.famWer()==="martin"?`<div style="font-size:14px;margin-top:4px"><b>Für dich:</b> ${esc(abend.plus_martin)}</div>`:""}</div></div>`:""}
-  ${isoWeek(new Date())===S.week&&hatTag(tpTag(tk))?(()=>{const T=tpTag(tk),wer=window.famWer?window.famWer():"",g=tagEiweiss(T,wer),ziel=Number(z.protein_g)||0;return `<div class="item" style="margin-top:10px;display:block"><span class="t">Dein Tag heute</span>${tagZeilen(Object.assign({},T,{frueh:""}),abendName(tk),wer)}<div class="mute" style="margin-top:8px">${g==null?"Eiweiß-Summe nicht berechenbar, weil eine Mahlzeit geändert wurde.":`Eiweiß laut Plan ca. ${g} g${ziel?` von ${ziel} g`:""}${ziel&&g<ziel-15?` – es fehlen ca. ${ziel-g} g, z. B. ${Math.ceil((ziel-g)/12*10)*10} g Magerquark`:""}`}</div></div>`})():""}
+  ${abend&&!hatTag(tpTag(tk))?`<div class="item" style="margin-top:10px"><div class="grow"><span class="mute">Heute ${ZEIT[planZeit(tk)]}</span><div class="t">${esc(abend.name)}</div>${abend.naehr_martin&&window.famWer&&window.famWer()==="martin"?`<div class="mute">Deine Portion: ${esc(abend.naehr_martin.kcal)} kcal · ${esc(abend.naehr_martin.p)} g Eiweiß · ${esc(abend.naehr_martin.f)} g Fett</div>`:""}${abend.plus_martin&&window.famWer&&window.famWer()==="martin"?`<div style="font-size:14px;margin-top:4px"><b>Für dich:</b> ${esc(abend.plus_martin)}</div>`:""}</div></div>`:""}
+  ${isoWeek(new Date())===S.week&&hatTag(tpTag(tk))?(()=>{const T=tpTag(tk),wer=window.famWer?window.famWer():"",g=tagEiweiss(T,wer),ziel=Number(z.protein_g)||0;return `<div class="item" style="margin-top:10px;display:block"><span class="t">Dein Tag heute</span>${tagZeilen(Object.assign({},T,{frueh:""}),hauptName(tk),planZeit(tk),wer)}<div class="mute" style="margin-top:8px">${g==null?"Eiweiß-Summe nicht berechenbar, weil eine Mahlzeit geändert wurde.":`Eiweiß laut Plan ca. ${g} g${ziel?` von ${ziel} g`:""}${ziel&&g<ziel-15?` – es fehlen ca. ${ziel-g} g, z. B. ${Math.ceil((ziel-g)/12*10)*10} g Magerquark`:""}`}</div></div>`})():""}
   <section class="hero" style="margin-top:10px"><div class="k">Heute · Baukasten</div><div class="n" style="font-size:24px">${a>=(z.anker||4)?"Eiweiß-Ziel erreicht":"Noch "+((z.anker||4)-a)+" Eiweiß-Anker"}</div><div class="mute" style="color:var(--forestink);opacity:.8">Ziel ca. ${esc(z.kcal_streng||"")}–${esc(z.kcal_haltbar||"")} kcal · ${esc(z.protein_g||"")} g Eiweiß · Essfenster ${esc(z.essfenster||"")}</div></section>
   <div class="bal" style="margin-top:12px">
    ${counter("Eiweiß-Anker (je ≈ 39 g)","anker",a,z.anker||4,"Wird gezählt, nicht gewogen.")}
@@ -815,6 +839,7 @@ document.getElementById("view").addEventListener("click",async e=>{
   if(a==="wk-1"||a==="wk+1"){S.week=shiftWeek(S.week,a==="wk+1"?1:-1);subPlan();return render()}
   if(a==="suggest")return suggest();
   if(a==="take")return takeSugg([t.dataset.tag]);
+  if(a==="suggedit")return dlgDay(t.dataset.tag,true);
   if(a==="takeall")return takeSugg(S.sugg.tage.map(x=>x.tag));
   if(a==="dropsugg"){const wasA=S.sugg&&S.sugg.auftrag;S.sugg=null;if(wasA&&S.auftrag)await S.db.doc("auftraege/"+S.week).update({status:"verworfen"});return render()}
   if(a==="auftrag"){await S.db.doc("auftraege/"+S.week).set({typ:"wochenvorschlag",woche:S.week,status:"offen",erstellt:new Date().toISOString(),von:window.famWer?window.famWer():""});setStatus("Auftrag gespeichert – Claude plant am Sonntagabend");return}
@@ -837,6 +862,7 @@ document.getElementById("view").addEventListener("click",async e=>{
     setStatus(n?n+" Zutaten übernommen":"Keine neuen Zutaten im Plan");return}
   }catch(err){setStatus(errText(err),true)}
 });
+document.getElementById("view").addEventListener("change",e=>{const a=e.target.dataset&&e.target.dataset.tausch;if(a&&e.target.value)suggTausch(a,e.target.value).catch(err=>setStatus(errText(err),true))});
 document.getElementById("view").addEventListener("toggle",e=>{const id=e.target.dataset&&e.target.dataset.rez;if(!id||!e.target.isConnected)return;e.target.open?rezOffen.add(id):rezOffen.delete(id)},true);
 document.getElementById("view").addEventListener("input",e=>{const sx=e.target.dataset.sx;if(sx!==undefined&&S.sess){const [nr,f,i]=sx.split("|");if(nr==="notiz")S.sess.notiz=e.target.value;else{const w=S.sess.werte[nr]||(S.sess.werte[nr]={kg:"",stufe:1,s:[]});if(f==="s"){w.s=w.s||[];w.s[Number(i)]=e.target.value}else w[f]=e.target.value}tSaveDraft();return}
   if(e.target.id==="q"){S.q=e.target.value;const pos=e.target.selectionStart;render();const q=$("#q");q.focus();q.setSelectionRange(pos,pos)}});
@@ -871,7 +897,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState!==
 function subPlan(){if(unPlan)unPlan();if(unAng)unAng();if(unAuf)unAuf();if(unTag)unTag();if(unNxt)unNxt();unNxt=null;S.naechste=null;S.tagesplan=null;S.plan=null;S.angebote=null;S.auftrag=null;if(S.sugg&&S.sugg.auftrag)S.sugg=null;
   unAuf=S.db.doc("auftraege/"+S.week).onSnapshot(s=>{const a=s.exists?s.data():null;S.auftrag=a;
     if(a&&a.status==="erledigt"&&a.ergebnis&&Array.isArray(a.ergebnis.tage)&&(!S.sugg||S.sugg.auftrag)){
-      const tage=a.ergebnis.tage.filter(t=>t&&DAYS.some(d=>d[0]===t.tag)).map(t=>({tag:t.tag,gerichtId:gById(t.gerichtId)?t.gerichtId:"",idee:String(t.idee||""),warum:String(t.warum||""),...tagSauber(t)}));
+      const tage=a.ergebnis.tage.filter(t=>t&&DAYS.some(d=>d[0]===t.tag)).map(t=>({tag:t.tag,gerichtId:gById(t.gerichtId)?t.gerichtId:"",idee:String(t.idee||""),warum:String(t.warum||""),zeit:zeitVon(t),...tagSauber(t)}));
       S.sugg=tage.length?{tage,einkauf:(Array.isArray(a.ergebnis.einkauf)?a.ergebnis.einkauf:[]).map(String),hinweis:String(a.ergebnis.hinweis||""),auftrag:true}:null}
     else if(S.sugg&&S.sugg.auftrag&&(!a||a.status!=="erledigt"))S.sugg=null;
     render()},onErr);
