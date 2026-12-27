@@ -124,7 +124,7 @@ body.locked{overflow:hidden}
 </head>
 <body>
 <header>
-  <div><span class="eyebrow" id="hEye">Familie Hausch</span><h1 id="hTitle">Was essen wir?</h1><div class="seg bereich" role="group" aria-label="Bereich"><button type="button" data-ber="essen" aria-pressed="true">Essen</button><button type="button" data-ber="training" aria-pressed="false">Training</button></div></div>
+  <div><span class="eyebrow" id="hEye">Familie Hausch</span><h1 id="hTitle">Was essen wir?</h1><div class="seg bereich" role="group" aria-label="Bereich"><button type="button" data-ber="essen" aria-pressed="true">Essen</button><button type="button" data-ber="training" aria-pressed="false">Training</button><button type="button" data-ber="sauna" aria-pressed="false">Sauna</button></div></div>
   <div class="row"><span class="status" id="status">Verbinde …</span><button class="ghost" id="installBtn" hidden>Als App installieren</button></div>
 </header>
 <nav class="tabs" id="tabs">
@@ -154,7 +154,7 @@ const euro=n=>(Number(n)||0).toLocaleString("de-DE",{style:"currency",currency:"
 const TAGS=["schnell","Klassiker","vegetarisch","Kinderliebling","Gemüse separat","Vorkochen","Saison","Wochenende","Festlich"];
 const VERARB={frisch:"selbst gekocht",teils:"teils Fertigprodukte",fertig:"überwiegend Fertigprodukte"};
 const RATE=[[1,"Nein"],[2,"Geht"],[3,"Lecker"]];
-const S={db:null,user:null,sample:null,sampleImg:false,tab:"woche",week:isoWeek(new Date()),personen:[],gerichte:[],einkauf:[],wuensche:[],ausgaben:[],meinZiele:null,meinRegeln:null,meinGerichte:[],meinProdukte:[],meinTage:[],meinNaehr:[],plaene:{},tagesplaene:{},essTag:"",plan:null,tagesplan:null,angebote:null,vorschlag:null,sugg:null,bon:null,q:"",tagFilter:"",gView:"unsere",loaded:false,readOnly:false,bereich:"essen",ttab:"heute",tPlan:null,tEinheiten:[],tMess:[],sess:null,timerEnd:0};
+const S={db:null,user:null,sample:null,sampleImg:false,tab:"woche",week:isoWeek(new Date()),personen:[],gerichte:[],einkauf:[],wuensche:[],ausgaben:[],meinZiele:null,meinRegeln:null,meinGerichte:[],meinProdukte:[],meinTage:[],meinNaehr:[],sauna:[],meinSauna:null,stab:"heute",plaene:{},tagesplaene:{},essTag:"",plan:null,tagesplan:null,angebote:null,vorschlag:null,sugg:null,bon:null,q:"",tagFilter:"",gView:"unsere",loaded:false,readOnly:false,bereich:"essen",ttab:"heute",tPlan:null,tEinheiten:[],tMess:[],sess:null,timerEnd:0};
 const rezOffen=new Set(["mo","di","mi","do","fr","sa","so"].map(k=>"tag-"+k)); // „Ganzer Tag“ ist von Anfang an aufgeklappt
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -243,6 +243,7 @@ function viewTHeute(p){
   return `<p class="mute" style="margin-top:14px">Nur für dich sichtbar.</p>
   <section class="hero" id="tHero"><div class="k">Krafttraining · ${esc(p.dauer||"")}</div><div class="n">${fertig?"Heute erledigt ✓":"Jetzt dran: Einheit "+dran}</div><div style="opacity:.85">${fertig?"Als Nächstes: Einheit "+dran+". ":""}${tUeb(p,dran).map(x=>esc(x.name)).join(" · ")}</div>
    <div class="row" style="margin-top:14px"><button class="${fertig?"":"acc"}" data-tstart="${dran}">Einheit ${dran} starten</button><button data-tstart="${and}">Einheit ${and}</button><button data-tstart="N">Notfall, 10 min</button></div></section>
+  ${fertig&&S.meinSauna&&!saunaHeute()?`<div class="note" style="margin-top:10px"><b>Heute noch Sauna?</b> Erst 10 bis 15 Minuten abkühlen und trinken, dann ein Gang.<div style="margin-top:8px"><button data-act="saunaAuf">Zur Sauna</button></div></div>`:""}
   ${abst===1?`<div class="note r" style="margin-top:10px">Letzte Einheit war gestern. Besser ist mindestens ein Tag Pause dazwischen.</div>`:""}
   ${l&&l.einheit==="N"&&!fertig?`<div class="note" style="margin-top:10px">Letztes Mal war es die Notfallversion. Mach heute möglichst eine ganze Einheit, sonst fehlt der Rücken.</div>`:""}
   ${tWieder()?`<div class="note" style="margin-top:10px"><b>Wiedereinstieg:</b> ${esc(p.wiedereinstieg||"")}</div>`:""}
@@ -300,9 +301,9 @@ function gTrend(){
   if(alt){const b=woche(alt.datum);r.d4=(akt.kg-b.kg)/(b.alter-akt.alter)*28}
   return r}
 const kg1=x=>x.toFixed(1).replace(".",",");
-function trendText(){const t=gTrend();if(!t)return `<p class="mute" style="margin:6px 0">Noch kein Gewicht eingetragen.</p>`;
+function trendText(){const t=gTrend(),sw=saunaHeute()?`<div class="note" style="margin:8px 0;font-size:14px">Heute war Sauna. Wiege dich erst morgen früh, jetzt fehlt nur Wasser.</div>`:"";if(!t)return sw+`<p class="mute" style="margin:6px 0">Noch kein Gewicht eingetragen.</p>`;
   const v=t.d4==null?null:Math.round(t.d4*10)/10;
-  return `<div style="margin:6px 0"><b style="font-size:20px">${kg1(t.akt.kg)} kg</b> <span class="mute">${t.akt.n>1?`Schnitt aus ${t.akt.n} Messungen in 7 Tagen`:"am "+dDE(t.letzte.datum)}</span></div>
+  return sw+`<div style="margin:6px 0"><b style="font-size:20px">${kg1(t.akt.kg)} kg</b> <span class="mute">${t.akt.n>1?`Schnitt aus ${t.akt.n} Messungen in 7 Tagen`:"am "+dDE(t.letzte.datum)}</span></div>
   <div>${v==null?`<span class="mute">Der 4-Wochen-Trend erscheint ab ${dDE(t.ab)}.</span>`:`<b>In 4 Wochen ${v<0?"−"+kg1(-v):v>0?"+"+kg1(v):"±0"} kg.</b> ${v<=-1?"Das passt, Portionen so lassen.":"Das ist weniger als 1 kg Abnahme: Portionen etwas verkleinern, zuerst Soßen, Öl und Beilagen."}`}</div>`}
 function viewTFortschritt(p){
   const E=[...tUeb(p,"A"),...tUeb(p,"B"),...tUeb(p,"N").filter(x=>x.nr===21),...tExtras(p)];
@@ -338,19 +339,79 @@ function tTimer(sec){S.timerEnd=Date.now()+sec*1000;const el=$("#tTimer");if(el)
   upd();tTick=setInterval(upd,500)}
 
 
+/* ---------- Bereich Sauna (für alle) ----------
+   Einträge gemeinsam: sauna/<id>={datum,art,personen[],gaenge,min,min_kind,grad,notiz}. Persönlicher Wochenplan privat: mein_sauna/plan={termine[],hinweise[]} */
+const NAV_SAUNA=`<button data-tab="heute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16M6 20v-5h12v5M8 11c-1.5-1.5 1.5-3 0-5M12 11c-1.5-1.5 1.5-3 0-5M16 11c-1.5-1.5 1.5-3 0-5"/></svg>Heute</button>
+<button data-tab="ablauf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>So geht's</button>
+<button data-tab="verlauf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Verlauf</button>`;
+const SART={training:"Nach dem Training",entspannung:"Zum Entspannen",sonst:"Einfach so"};
+const SRAUS="bei Schwindel, Übelkeit, Herzstolpern oder Brustschmerz.";
+const sIch=()=>window.famWer?window.famWer():"";
+const sKind=id=>(S.personen.find(p=>p.id===id)||{}).rolle==="kind";
+const sName=id=>(S.personen.find(p=>p.id===id)||{}).name||id;
+const sVon=id=>S.sauna.filter(e=>(e.personen||[]).includes(id));
+const saunaHeute=()=>sVon(sIch()).some(e=>e.datum===isoD(new Date()));
+/* Die ersten zwei Wochen ab dem ersten eigenen Eintrag mild */
+function sMild(id){const l=sVon(id);return !l.length||tageZw(isoD(new Date()),l[l.length-1].datum)<14}
+function viewSauna(){return ({heute:viewSHeute,ablauf:viewSAblauf,verlauf:viewSVerlauf}[S.stab]||viewSHeute)()}
+function viewSHeute(){
+  const ich=sIch(),kind=sKind(ich),mein=sVon(ich),mild=sMild(ich),l=mein[0],heut=isoD(new Date()),W=isoWeek(new Date()),woche=mein.filter(e=>isoWeek(tag12(e.datum))===W);
+  const [n,t]=kind?["Kurz und mild","Untere Bank, zuerst 3 Minuten, später höchstens 6. Nur mit einem Erwachsenen."]:mild?["Mild anfangen","In den ersten zwei Wochen: 65 bis 75 Grad, untere Bank, 8 bis 10 Minuten, kein Aufguss."]:["80 bis 90 Grad","8 bis 12 Minuten je Gang, 15 sind die Obergrenze."];
+  const P=S.meinSauna,abst=l?tageZw(heut,l.datum):null;
+  return `<section class="hero" id="sHero"><div class="k">${saunaHeute()?"Heute eingetragen ✓":"Dein nächster Gang"}</div><div class="n">${n}</div><div style="opacity:.9">${t}</div><div class="row" style="margin-top:14px"><button class="acc" data-act="saunaNeu">Saunagang eintragen</button></div></section>
+  ${!mein.length&&!kind?`<div class="note r" style="margin-top:10px"><b>Vor dem ersten Mal:</b> Blutdruck messen. Bei unbehandeltem Bluthochdruck oder einer Herzkrankheit erst zum Arzt. Wer regelmäßig Medikamente nimmt, fragt ebenfalls vorher.</div>`:""}
+  <div class="note" style="margin-top:10px"><b>Mit Kindern:</b> Ofen höchstens auf 75 Grad, Kinder unten sitzen lassen, nach 3 bis 6 Minuten raus. Nie allein, und nur wenn sie selbst wollen.</div>
+  <div class="note r" style="margin-top:10px"><b>Sofort raus</b> ${SRAUS}</div>
+  ${P?`<h2>Dein Plan pro Woche</h2><p class="mute">Nur für dich sichtbar.</p><div class="list">${(P.termine||[]).map(x=>{const ok=woche.some(e=>e.art===x.art);return `<div class="item"${ok?` style="border:1.5px solid var(--green)"`:""}><div class="grow"><span class="t">${ok?"✓ ":""}${esc(x.name)}</span><div>${esc(x.ablauf)}</div><div class="mute">${esc(x.dauer)}</div></div></div>`}).join("")}</div>${(P.hinweise||[]).length?`<ul style="padding-left:20px;margin-top:12px">${P.hinweise.map(x=>`<li style="margin:6px 0">${esc(x)}</li>`).join("")}</ul>`:""}`:""}
+  <div class="bal" style="margin-top:12px"><div class="meter"><span class="mute">Diese Woche</span><br><b>${woche.length}-mal</b><small>${woche.length?"":"Noch kein Eintrag."}</small></div><div class="meter"><span class="mute">Zuletzt</span><br><b>${l?(abst===0?"heute":abst===1?"gestern":`vor ${abst} Tagen`):"–"}</b><small>${l?esc(SART[l.art]||""):"Noch kein Eintrag."}</small></div></div>`}
+function viewSAblauf(){
+  const z=(a,b,c)=>`<tr><th scope="row" style="text-align:left">${a}</th><td>${b}</td><td>${c}</td></tr>`,li=a=>`<ul style="padding-left:20px;margin:8px 0">${a.map(x=>`<li style="margin:6px 0">${x}</li>`).join("")}</ul>`,q=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+  return `<h2>Ein Saunagang</h2><ol style="padding-left:20px;margin:8px 0">${["<b>Vorbereiten:</b> duschen, gut abtrocknen, Handy draußen lassen. Die Zeit zeigt eine Sanduhr oder Saunauhr.","<b>Schwitzen:</b> Dauer und Temperatur stehen in der Tabelle. Wer früher raus will, geht raus.","<b>Abkühlen:</b> erst an die Luft, dann kühl duschen.","<b>Ruhen:</b> mindestens so lange, wie der Gang gedauert hat. Hier entsteht die Entspannung.","<b>Trinken:</b> Erwachsene etwa einen halben Liter Wasser je Gang, Kinder nach Durst immer wieder anbieten."].map(x=>`<li style="margin:6px 0">${x}</li>`).join("")}</ol>
+  <h2>Wie lange, wie heiß</h2><div class="scroll"><table style="width:100%;border-collapse:collapse;font-size:15px"><tr><th></th><th style="text-align:left">Erwachsene</th><th style="text-align:left">Kinder</th></tr>
+  ${z("Anfang","65–75 Grad, 8–10 min","3 min")}${z("Nach 2 Wochen","80–90 Grad, 8–12 min, höchstens 15","höchstens etwa 6 min")}${z("Ofen","je nach Phase","höchstens 75 Grad")}${z("Platz","anfangs unten","immer unten")}${z("Gänge","1–2","1–2")}${z("Aufguss","erst nach 2 Wochen","keiner")}</table></div>
+  <h2>Kinder</h2>${li(["Immer mit einem Erwachsenen, der auch mit hinausgeht. Nie allein.","Freiwillig: Das Kind bestimmt, wann Schluss ist. Vereinbart ein Zeichen für „Mir geht's nicht gut“.","Kühl abduschen reicht, kein eiskaltes Wasser erzwingen.","Nicht bei Fieber, Infekt, Durchfall oder großer Müdigkeit. Bei Vorerkrankungen vorher in der Kinderarztpraxis fragen."])}<p class="mute" style="font-size:14px">Eine feste Grenze für Schulkinder gibt es nicht. Die Minuten sind bewusst vorsichtig gewählt.</p>
+  <h2>Wann?</h2>${li(["Nach dem Training: erst 10 bis 15 Minuten abkühlen und trinken, dann ein Gang.","Nicht direkt vor dem Training. Am Tag danach kann die Leistung etwas schwächer sein.","Abends: 1 bis 2 Stunden vor dem Schlafen fertig sein. Für warme Bäder ist das belegt, für Sauna nur abgeleitet.","1 bis 2 Stunden nach einer Mahlzeit, nicht hungrig und nicht mit vollem Bauch."])}
+  <h2>Sicherheit</h2><div class="note r"><b>Sofort raus</b> ${SRAUS}</div>${li(["Kein Alkohol davor oder dabei.","Nicht bei Fieber oder Infekt.","Bei Bluthochdruck, Herzkrankheit oder regelmäßigen Medikamenten vorher zum Arzt, auch wegen der Trinkmenge. Kein eiskaltes Tauchbad bei Bluthochdruck.","In der Schwangerschaft nur, wer Sauna schon gewohnt ist, und nach Rücksprache.","<b>Brandschutz:</b> Wäsche und Kleidung weit weg vom Ofen, nichts darüber hängen, nie unbeaufsichtigt heizen. Es gelten die Abstände aus der Anleitung des Ofens."])}
+  <h2>Was sie bringt</h2>${li(["<b>Entspannung:</b> der beste Grund.","<b>Abnehmen:</b> praktisch nichts. Der Verlust ist Wasser, deshalb danach nicht wiegen.","<b>Muskeln:</b> In einer Studie mit Sportlerinnen änderte Infrarotwärme nach dem Training nichts am Muskelaufbau. Ob Hitze die Erholung verbessert, ist offen.","<b>Herz:</b> Männer, die oft in die Sauna gehen, hatten in einer finnischen Beobachtungsstudie ein geringeres Risiko. Ob das an der Sauna liegt, ist nicht bewiesen."])}
+  <p class="mute src" style="font-size:14px">Quellen (Stand 28.12.2026): ${[q("https://www.familienleben.ch/gesundheit/praevention/mit-kindern-in-die-sauna-2997","Kinder, nach Angaben des Deutschen Sauna-Bunds"),q("https://www.kita.de/wissen/kinder-sauna/","Kinder, kita.de"),q("https://www.familie.de/artikel/ab-wann-duerfen-kinder-in-die-sauna--7jggj6rcp4","Kinder, familie.de"),q("https://www.kkh.de/blog/gesunder-lifestyle/sauna","KKH"),q("https://www.test.de/Sauna-Heiss-kalter-Kick-1063394-1063397/","Stiftung Warentest"),q("https://www.eurekalert.org/news-releases/696107","Warme Bäder und Schlaf"),q("https://pmc.ncbi.nlm.nih.gov/articles/PMC11913669/","Infrarot und Muskelaufbau"),q("https://pmc.ncbi.nlm.nih.gov/articles/PMC12488549/","Hitze und Erholung, Übersicht"),q("https://pubmed.ncbi.nlm.nih.gov/25705824/","Finnische Herzstudie")].join(" · ")}</p>`}
+const sDauer=e=>[`${e.gaenge||1} ${Number(e.gaenge)>1?"Gänge":"Gang"}`,e.min?`${de(e.min)} min`:"",e.min_kind?`Kinder ${de(e.min_kind)} min`:"",e.grad?`${de(e.grad)} Grad`:""].filter(Boolean).join(" · ");
+function viewSVerlauf(){
+  const ab=datumPlus(isoD(new Date()),-27),n=S.personen.map(p=>[p.name,sVon(p.id).filter(e=>e.datum>=ab).length]);
+  return `<p class="mute" style="margin-top:14px">Diese Liste sehen alle in der Familie.</p><h2>Letzte 4 Wochen</h2><div class="chips">${n.map(([a,b])=>`<span class="chip${b?" g":""}">${esc(a)} ${b}-mal</span>`).join("")}</div>
+  <h2>Einträge</h2><div class="list">${S.sauna.slice(0,40).map(e=>`<div class="item"><div class="grow"><span class="t">${dDE(e.datum)}</span> <span class="mute">${esc(SART[e.art]||"")}</span><div>${(e.personen||[]).map(x=>esc(sName(x))).join(", ")}</div><div class="mute">${esc(sDauer(e))}</div>${e.notiz?`<div class="mute">${esc(e.notiz)}</div>`:""}</div><button class="ghost" data-sdel="${esc(e.id)}" aria-label="Eintrag löschen">×</button></div>`).join("")||`<p class="mute">Noch nichts eingetragen.</p>`}</div>
+  <div class="row" style="margin-top:12px"><button class="pri" data-act="saunaNeu">Saunagang eintragen</button></div>`}
+function dlgSauna(){
+  const ich=sIch(),h=isoD(new Date()),tr=S.tEinheiten.some(e=>e.datum===h),kind=sKind(ich);
+  openDlg(`<h3>Saunagang eintragen</h3>
+   <fieldset style="border:0;padding:0;margin:12px 0 0"><legend style="font-weight:600;padding:0">Wer war dabei?</legend><div class="row" style="margin-top:6px">${S.personen.map(p=>`<label style="display:flex;gap:8px;align-items:center;font-weight:500;margin:0;min-height:44px"><input type="checkbox" name="wer" value="${esc(p.id)}"${p.id===ich?" checked":""} style="width:auto;accent-color:var(--forest)"> ${esc(p.name)}</label>`).join("")}</div></fieldset>
+   <label for="sa-d">Datum</label><input id="sa-d" type="date" name="datum" required max="${h}" value="${h}">
+   <label for="sa-a">Anlass</label><select id="sa-a" name="art">${Object.entries(SART).map(([k,l])=>`<option value="${k}"${k===(tr?"training":"entspannung")?" selected":""}>${l}</option>`).join("")}</select>
+   <div class="row" style="align-items:flex-end"><div style="flex:1 1 80px"><label for="sa-g">Gänge</label><select id="sa-g" name="gaenge">${[1,2,3].map(x=>`<option${x===(tr?1:2)?" selected":""}>${x}</option>`).join("")}</select></div><div style="flex:1 1 80px" id="sa-em"><label for="sa-m">Minuten je Gang</label><input id="sa-m" name="min" inputmode="numeric" placeholder="freiwillig"></div><div style="flex:1 1 80px"><label for="sa-t">Grad</label><input id="sa-t" name="grad" inputmode="numeric" placeholder="freiwillig"></div></div>
+   <div id="sa-k"><label for="sa-mk">Minuten je Gang, Kinder</label><input id="sa-mk" name="min_kind" inputmode="numeric" placeholder="3 bis 6"></div>
+   <label for="sa-n">Notiz (sehen alle)</label><input id="sa-n" name="notiz" maxlength="200" autocomplete="off">
+   <div class="act"><button value="cancel" formnovalidate class="ghost">Abbrechen</button><button value="save" class="pri">Eintragen</button></div>`,
+  async fd=>{const personen=fd.getAll("wer");if(!personen.length)throw new Error("Bitte auswählen, wer dabei war");
+    const kinder=personen.some(sKind),erw=personen.some(x=>!sKind(x)),datum=String(fd.get("datum"));if(datum>h)throw new Error("Das Datum liegt in der Zukunft");
+    const z=(k,l,a,b)=>{const r=String(fd.get(k)||"").trim();if(!r)return null;const n=Number(r.replace(",","."));if(!isFinite(n)||n<a||n>b)throw new Error(`${l}: bitte eine Zahl von ${a} bis ${b}`);return n};
+    await S.db.collection("sauna").add({datum,art:String(fd.get("art")),personen,gaenge:Number(fd.get("gaenge")),min:erw?z("min","Minuten",1,60):null,min_kind:kinder?z("min_kind","Minuten Kinder",1,30):null,grad:z("grad","Grad",30,120),notiz:String(fd.get("notiz")||"").trim(),von:ich,erstellt:Date.now()});setStatus("Saunagang gespeichert")});
+  const zeig=()=>{const w=[...document.querySelectorAll('#dlgForm [name=wer]:checked')].map(x=>x.value);$("#sa-k").hidden=!w.some(sKind);$("#sa-em").hidden=w.length>0&&!w.some(x=>!sKind(x))};
+  document.querySelectorAll('#dlgForm [name=wer]').forEach(x=>x.onchange=zeig);zeig()}
+
+
 /* ---------- Render ---------- */
 function render(){
-  const tr=S.bereich==="training",nav=$("#tabs");
-  if(nav.dataset.ber!==S.bereich){nav.dataset.ber=S.bereich;nav.innerHTML=tr?NAV_TRAINING:NAV_ESSEN;nav.classList.toggle("n3",tr)}
-  $("#hTitle").textContent=tr?"Training":"Was essen wir?";$("#hEye").textContent=tr?"Nur für dich":"Familie Hausch";
+  const tr=S.bereich==="training",sa=S.bereich==="sauna",nav=$("#tabs");
+  if(nav.dataset.ber!==S.bereich){nav.dataset.ber=S.bereich;nav.innerHTML=tr?NAV_TRAINING:sa?NAV_SAUNA:NAV_ESSEN;nav.classList.toggle("n3",tr||sa)}
+  $("#hTitle").textContent=tr?"Training":sa?"Sauna":"Was essen wir?";$("#hEye").textContent=tr?"Nur für dich":"Familie Hausch";
   document.querySelectorAll("[data-ber]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ber===S.bereich?"true":"false"));
-  const cur=tr?S.ttab:S.tab;
+  const cur=tr?S.ttab:sa?S.stab:S.tab;
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.tab===cur?"page":"false"));
   const v=$("#view");
   if(!S.db){v.innerHTML=`<div class="note r" style="margin-top:16px">${S.loaded?"Die gemeinsame Datenbank ist in dieser Ansicht nicht erreichbar. Bitte in Claude angemeldet öffnen.":"Lade gemeinsame Daten …"}</div>`;return}
   const keep={};["wT","wP","wD","ekText","ekMarkt"].forEach(id=>{const el=document.getElementById(id);if(el)keep[id]=el.value});
   const act=document.activeElement&&document.activeElement.id;
   if(tr){const sel=act&&document.getElementById(act),pos=sel&&sel.selectionStart;v.innerHTML=viewTraining();if(act){const el=document.getElementById(act);if(el&&el.dataset.sx!==undefined){el.focus();try{if(pos!=null)el.setSelectionRange(pos,pos)}catch(e){}}}if(S.timerEnd&&S.timerEnd>Date.now())tTimer((S.timerEnd-Date.now())/1000);return}
+  if(sa){v.innerHTML=viewSauna();return}
   v.innerHTML=({woche:viewWoche,gerichte:viewGerichte,einkauf:viewEinkauf,mein:viewMein,familie:viewFamilie,wissen:viewWissen}[S.tab])();
   for(const [id,val] of Object.entries(keep)){const el=document.getElementById(id);if(el&&val!==""&&(el.tagName!=="SELECT"||[...el.options].some(o=>o.value===val)))el.value=val}
   if(act&&keep[act]!==undefined){const el=document.getElementById(act);if(el)el.focus()}
@@ -939,16 +1000,17 @@ function dlgBonText(b){
 
 /* ---------- Events ---------- */
 const NAV_ESSEN=document.getElementById("tabs").innerHTML;
-document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(!b)return;if(S.bereich==="training"){S.ttab=b.dataset.tab;try{localStorage.setItem("ttab",S.ttab)}catch{}}else{S.tab=b.dataset.tab;try{localStorage.setItem("tab",S.tab)}catch{}}render();window.scrollTo(0,0)});
+document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(!b)return;if(S.bereich==="training"){S.ttab=b.dataset.tab;try{localStorage.setItem("ttab",S.ttab)}catch{}}else if(S.bereich==="sauna")S.stab=b.dataset.tab;else{S.tab=b.dataset.tab;try{localStorage.setItem("tab",S.tab)}catch{}}render();window.scrollTo(0,0)});
 document.querySelector("header").addEventListener("click",e=>{const b=e.target.closest("[data-ber]");if(!b)return;S.bereich=b.dataset.ber;try{localStorage.setItem("bereich",S.bereich)}catch{}render();window.scrollTo(0,0)});
 document.getElementById("view").addEventListener("click",async e=>{
-  const t=e.target.closest("[data-act],[data-thoch],[data-day],[data-tagv],[data-ess],[data-edit-g],[data-rate-g],[data-edit-p],[data-tagf],[data-wdone],[data-delbon],[data-acc],[data-rej],[data-gview],[data-cnt],[data-mg],[data-ekd],[data-tstart],[data-tpause],[data-tdel],[data-mdel]");if(!t)return;
+  const t=e.target.closest("[data-act],[data-thoch],[data-day],[data-tagv],[data-ess],[data-edit-g],[data-rate-g],[data-edit-p],[data-tagf],[data-wdone],[data-delbon],[data-acc],[data-rej],[data-gview],[data-cnt],[data-mg],[data-ekd],[data-tstart],[data-tpause],[data-tdel],[data-mdel],[data-sdel]");if(!t)return;
   try{
   if(t.dataset.tstart){if(S.sess&&!t.dataset.sure&&S.sess.einheit!==t.dataset.tstart){t.dataset.sure="1";t.textContent="Laufende Einheit verwerfen?";return}return tStart(t.dataset.tstart)}
   if(t.dataset.tpause)return tTimer(Number(t.dataset.tpause));
   if(t.dataset.thoch){const w=S.sess.werte[t.dataset.thoch];w.stufe=(Number(w.stufe)||1)+1;tSaveDraft();return render()}
   if(t.dataset.tdel){if(t.dataset.sure)return await S.db.collection("mein_training_einheit").doc(t.dataset.tdel).delete();t.dataset.sure="1";t.textContent="löschen?";return}
   if(t.dataset.mdel){if(t.dataset.sure)return await S.db.collection("mein_training_mess").doc(t.dataset.mdel).delete();t.dataset.sure="1";t.textContent="löschen?";return}
+  if(t.dataset.sdel){if(t.dataset.sure)return await S.db.collection("sauna").doc(t.dataset.sdel).delete();t.dataset.sure="1";t.textContent="löschen?";return}
   if(t.dataset.mg)return dlgMeinGericht(S.meinGerichte.find(g=>g.id===t.dataset.mg));
   if(t.dataset.gview){S.gView=t.dataset.gview;S.tagFilter="";return render()}
   if(t.dataset.acc)return await S.db.collection("gerichte").doc(t.dataset.acc).update({status:"angenommen"});
@@ -980,6 +1042,8 @@ document.getElementById("view").addEventListener("click",async e=>{
   if(a==="newp")return dlgPerson(null);
   if(a==="zielEdit")return dlgZiele();
   if(a==="mgNew")return dlgMeinGericht(null);
+  if(a==="saunaNeu")return dlgSauna();
+  if(a==="saunaAuf"){S.bereich="sauna";S.stab="heute";try{localStorage.setItem("bereich",S.bereich)}catch{}render();return window.scrollTo(0,0)}
   if(a==="gewicht"){S.bereich="training";S.ttab="fortschritt";try{localStorage.setItem("bereich",S.bereich);localStorage.setItem("ttab",S.ttab)}catch{}render();return window.scrollTo(0,0)}
   if(a==="bontext")return dlgBonText({markt:"",datum:new Date().toISOString().slice(0,10),summe:"",rohtext:"",queueId:null});
   if(a==="bonrun")return processBons();
@@ -1070,6 +1134,8 @@ window.startApp=(async()=>{
   const byD=(a,b)=>a.datum<b.datum?1:a.datum>b.datum?-1:(b.erstellt||0)-(a.erstellt||0);
   db.collection("mein_training_einheit").orderBy("datum","desc").limit(300).onSnapshot(s=>{S.tEinheiten=toArr(s).sort(byD);render()},onErr);
   db.collection("mein_training_mess").orderBy("datum","desc").limit(200).onSnapshot(s=>{S.tMess=toArr(s).sort(byD);render()},onErr);
+  db.collection("sauna").orderBy("datum","desc").limit(300).onSnapshot(s=>{S.sauna=toArr(s).sort(byD);render()},onErr);
+  db.doc("mein_sauna/plan").onSnapshot(s=>{S.meinSauna=s.exists?s.data():null;render()},onErr);
   db.collection("mein_naehr").onSnapshot(s=>{S.meinNaehr=toArr(s);render()},onErr);
   db.collection("plan").onSnapshot(s=>{S.plaene=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));if(S.tab==="mein")render()},onErr);
   db.collection("tagesplan").onSnapshot(s=>{S.tagesplaene=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));if(S.tab==="mein")render()},onErr);
