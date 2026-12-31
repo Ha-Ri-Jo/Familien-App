@@ -597,8 +597,10 @@ function mengeText(items){const sum={};for(const e of items){const m=menge(e.tex
   return Object.entries(sum).map(([u,n])=>u==="g"||u==="ml"?(n>=1000?z(n/1000)+(u==="g"?" kg":" l"):z(n)+" "+u):u==="Dose"?z(n)+(n>1?" Dosen":" Dose"):u==="Packung"?z(n)+(n>1?" Packungen":" Packung"):u==="Bund"?z(n)+" Bund":z(Math.ceil(n))+" Stück").join(" + ")}
 /* Angebote der Einkaufswoche (sonntags schon die neue Woche); Kaufland nur, wenn sich die Fahrt lohnt */
 const ekWoche=()=>{const d=new Date();return d.getDay()===0?shiftWeek(isoWeek(d),1):isoWeek(d)};
+/* „erst ab Sa. 02.01.“: Angebot gilt noch nicht */
+function erstSpaeter(h){const m=String(h||"").match(/erst ab \D{0,4}(\d{1,2})\.(\d{1,2})\./);if(!m)return false;const j=new Date();j.setHours(0,0,0,0);const d=new Date(j.getFullYear(),m[2]-1,+m[1]);if(d-j<-180*864e5)d.setFullYear(d.getFullYear()+1);return d>j}
 function ekAngebote(){const a=S.ekAng||{},o={};for(const x of (a.artikel||[])){const markt=/aldi/i.test(x.markt)?"Aldi":/edeka/i.test(x.markt)?"Edeka":/kaufland/i.test(x.markt)?"Kaufland":"";if(!markt||(markt==="Kaufland"&&!(a.kaufland&&a.kaufland.lohnt)))continue;
-    const z=zutat(x.produkt);if(z.neu)continue;const gp=(String(x.hinweis||"").match(/1 kg = (\d+,\d+)/)||[])[1],n={markt,preis:x.preis,gp:gp?Number(gp.replace(",",".")):null},alt=o[z.name];
+    const z=zutat(x.produkt);if(z.neu||erstSpaeter(x.hinweis))continue;const gp=(String(x.hinweis||"").match(/1 kg = (\d+,\d+)/)||[])[1],n={markt,preis:x.preis,gp:gp?Number(gp.replace(",",".")):null},alt=o[z.name];
     if(!alt||(n.gp!=null&&(alt.gp==null||n.gp<alt.gp)))o[z.name]=n}return o}
 function ekGruppen(){const ang=ekAngebote(),merk=(S.ekRegeln||{}).maerkte||{},m=new Map();
   for(const e of S.einkauf.filter(e=>!e.erledigt)){const z=zutat(e.text),k=e.quelle?z.name.toLowerCase():"id-"+e.id;if(!m.has(k))m.set(k,{...z,key:k,items:[]}); // selbst Eingetragenes bleibt im Wortlaut stehen
