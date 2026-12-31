@@ -489,12 +489,13 @@ function viewBilanz(tage){
 
 function viewAngebote(){
   const a=S.angebote;if(!a)return `<h2>Angebote KW ${esc(S.week.split("-W")[1])}</h2><p class="mute">Für diese Woche sind noch keine Angebote eingetragen. Die geplante Aufgabe trägt sie sonntags abends ein.</p>`;
-  const items=(Array.isArray(a.artikel)?a.artikel:[]).map(x=>`<div class="item"><div class="grow"><span class="t">${esc(x.produkt)}</span> <span class="mute">${esc(x.markt)}</span>${x.hinweis?`<div class="mute">${esc(x.hinweis)}</div>`:""}</div><b style="white-space:nowrap">${esc(x.preis)}</b></div>`).join("");
+  const zeile=x=>`<div class="item"><div class="grow"><span class="t">${esc(x.produkt)}</span> <span class="mute">${esc(x.markt)}</span>${x.hinweis?`<div class="mute">${esc(x.hinweis)}</div>`:""}</div><b style="white-space:nowrap">${esc(x.preis)}</b></div>`,alle=Array.isArray(a.artikel)?a.artikel:[],items=alle.filter(x=>!x.dauer).map(zeile).join(""),dauer=alle.filter(x=>x.dauer).map(zeile).join(""); // dauer: normaler Regalpreis, nur zum Vergleich
   const saison=(Array.isArray(a.saison)?a.saison:[]).map(s=>`<span class="chip g">${esc(s)}</span>`).join("");
   const src=(Array.isArray(a.quellen)?a.quellen:[]).map(q=>{const u=safeUrl(q.url);return u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(q.name)}</a>`:esc(q.name)}).join(" · ");
   return `<h2>Angebote ${esc(a.zeitraum||"")}</h2>
    ${saison?`<p class="mute" style="margin:0 0 6px">Saison & regional jetzt:</p><div class="chips" style="margin-bottom:12px">${saison}</div>`:""}
    <div class="list">${items}</div>
+   ${dauer?`<details style="margin:12px 0"><summary style="cursor:pointer;font-weight:600;color:var(--green);padding:6px 0">Normale Preise zum Vergleich</summary><div class="list">${dauer}</div></details>`:""}
    ${a.hinweis?`<p class="mute">${esc(a.hinweis)}</p>`:""}
    <p class="mute src">Stand ${esc(a.stand||"")} · Quellen: ${src}</p>`;
 }
@@ -600,16 +601,16 @@ const ekWoche=()=>{const d=new Date();return d.getDay()===0?shiftWeek(isoWeek(d)
 /* „erst ab Sa. 02.01.“: Angebot gilt noch nicht */
 function erstSpaeter(h){const m=String(h||"").match(/erst ab \D{0,4}(\d{1,2})\.(\d{1,2})\./);if(!m)return false;const j=new Date();j.setHours(0,0,0,0);const d=new Date(j.getFullYear(),m[2]-1,+m[1]);if(d-j<-180*864e5)d.setFullYear(d.getFullYear()+1);return d>j}
 function ekAngebote(){const a=S.ekAng||{},o={};for(const x of (a.artikel||[])){const markt=/aldi/i.test(x.markt)?"Aldi":/edeka/i.test(x.markt)?"Edeka":/kaufland/i.test(x.markt)?"Kaufland":"";if(!markt||(markt==="Kaufland"&&!(a.kaufland&&a.kaufland.lohnt)))continue;
-    const z=zutat(x.produkt);if(z.neu||erstSpaeter(x.hinweis))continue;const gp=(String(x.hinweis||"").match(/1 kg = (\d+,\d+)/)||[])[1],n={markt,preis:x.preis,gp:gp?Number(gp.replace(",",".")):null},alt=o[z.name];
+    const z=zutat(x.produkt);if(z.neu||erstSpaeter(x.hinweis))continue;const gp=(String(x.hinweis||"").match(/1 kg = (\d+,\d+)/)||[])[1],n={markt,preis:x.preis,dauer:!!x.dauer,gp:gp?Number(gp.replace(",",".")):null},alt=o[z.name];
     if(!alt||(n.gp!=null&&(alt.gp==null||n.gp<alt.gp)))o[z.name]=n}return o}
 function ekGruppen(){const ang=ekAngebote(),merk=(S.ekRegeln||{}).maerkte||{},m=new Map();
   for(const e of S.einkauf.filter(e=>!e.erledigt)){const z=zutat(e.text),k=e.quelle?z.name.toLowerCase():"id-"+e.id;if(!m.has(k))m.set(k,{...z,key:k,items:[]}); // selbst Eingetragenes bleibt im Wortlaut stehen
     m.get(k).items.push(e)}
   return [...m.values()].map(g=>{const nurLoeffel=g.abt!==OG&&g.items.every(e=>(menge(e.text)||[])[1]==="EL");if(nurLoeffel)g.abt=VO;
-    const an=ang[g.name],hand=g.items.map(e=>e.markt).find(Boolean)||merk[g.name];g.laden=hand||(an&&an.markt)||g.markt;g.preis=an&&an.markt===g.laden?an.preis:"";
+    const an=ang[g.name],hand=g.items.map(e=>e.markt).find(Boolean)||merk[g.name];g.laden=hand||(an&&an.markt)||g.markt;g.preis=an&&an.markt===g.laden?an.preis:"";g.dauer=!!(g.preis&&an.dauer);
     g.titel=g.liste&&g.items[0].quelle?g.name+": "+[...new Set(g.items.flatMap(e=>ohneKl(ekText(e.text)).split(",")).map(x=>x.replace(/\d+(–\d+)?|\b(EL|TL|g|wenig|gehackt|edelsüß)\b|½/g,"").trim()).filter(Boolean))].join(", "):g.items.length>1?g.name:ekText(g.items[0].text);
     g.menge=g.liste||g.items.length===1?"":mengeText(g.items);return g})}
-const ekZeile=g=>`<div class="ekr"><input type="checkbox" class="check" data-ek="${esc(g.items.map(e=>e.id).join(","))}" aria-label="${esc(g.titel)} erledigt"><button type="button" data-ekd="${esc(g.key)}"><b>${esc(g.titel)}</b>${g.menge?` <span class="mute">${esc(g.menge)}</span>`:""}${g.preis?` <span class="chip r">Angebot ${esc(g.preis)}</span>`:""}</button></div>`;
+const ekZeile=g=>`<div class="ekr"><input type="checkbox" class="check" data-ek="${esc(g.items.map(e=>e.id).join(","))}" aria-label="${esc(g.titel)} erledigt"><button type="button" data-ekd="${esc(g.key)}"><b>${esc(g.titel)}</b>${g.menge?` <span class="mute">${esc(g.menge)}</span>`:""}${g.preis?g.dauer?` <span class="chip">${esc(g.preis)}</span>`:` <span class="chip r">Angebot ${esc(g.preis)}</span>`:""}</button></div>`;
 function dlgEk(name){const g=ekGruppen().find(x=>x.key===name);if(!g)return;const L=["Aldi","Edeka","Kaufland"];
   openDlg(`<h3>${esc(g.titel)}</h3><ul style="padding-left:20px;margin:6px 0">${g.items.map(e=>`<li>${esc(ekText(e.text))}${e.quelle?` <span class="mute">· ${esc(e.quelle==="Tagesplan"?"übrige Mahlzeiten":e.quelle)}</span>`:""}</li>`).join("")}</ul>
    <label for="ek-l">Wo kaufen?</label><select id="ek-l" name="l"><option value="">automatisch</option>${L.map(x=>`<option${g.laden===x?" selected":""}>${x}</option>`).join("")}</select>
